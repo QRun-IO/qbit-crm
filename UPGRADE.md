@@ -2,7 +2,7 @@
 
 ## Shared email templates (Unreleased / 0.2.0)
 
-This version uses public qbit-email `0.1.0-RC.10` and QQQ `4.1.0-RC.20`. Shared templates remain disabled by default. Existing optional-email and tenant-enabled hosts retain their legacy template behavior.
+This version uses public qbit-email `0.1.0-RC.11` and QQQ `4.1.0-RC.26`. Shared templates remain disabled by default. Existing optional-email and tenant-enabled hosts retain their legacy template behavior.
 
 For a non-tenant host adopting shared templates:
 
