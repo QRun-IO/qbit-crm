@@ -64,12 +64,18 @@ class CrmHealthBulkLoadTest extends BaseTest
    {
       var checks = new CrmHealthChecks(new CrmQBitConfig());
       var results = checks.run();
-      assertThat(results.get(CrmHealthChecks.EMAIL).getStatus()).isEqualTo(HealthStatus.DEGRADED);
+      assertThat(results.get(CrmHealthChecks.EMAIL).getStatus()).isEqualTo(HealthStatus.UNKNOWN);
+      assertThat(results.get(CrmHealthChecks.EMAIL).getDetails().getValues()).containsEntry("configured", false);
       assertThat(results.get(CrmHealthChecks.LEAD_SCORE).getStatus()).isEqualTo(HealthStatus.DEGRADED);
       assertThat(results.get(CrmHealthChecks.SEQUENCE_LAG).getStatus()).isEqualTo(HealthStatus.UP);
       for(HealthCheckMetaData registered : crmChecks(QContext.getQInstance()))
       {
-         assertThat(registered.getCheckInstance().run(new HealthCheckInput()).getStatus()).isEqualTo(results.get(registered.getName()).getStatus());
+         var outcome = registered.getCheckInstance().run(new HealthCheckInput());
+         assertThat(outcome.getStatus()).isEqualTo(results.get(registered.getName()).getStatus());
+         if(CrmHealthChecks.EMAIL.equals(registered.getName()))
+         {
+            assertThat(outcome.getDetails().getValues()).containsEntry("configured", false);
+         }
       }
    }
 
