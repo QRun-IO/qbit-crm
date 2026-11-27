@@ -42,6 +42,7 @@ import com.kingsrook.qqq.backend.core.health.HealthCheckKind;
 import com.kingsrook.qqq.backend.core.health.HealthCheckMetaData;
 import com.kingsrook.qqq.backend.core.health.HealthCheckOutcome;
 import com.kingsrook.qqq.backend.core.health.HealthChecksMetaData;
+import com.kingsrook.qqq.backend.core.health.HealthDetails;
 import com.kingsrook.qqq.backend.core.model.actions.tables.query.QCriteriaOperator;
 import com.kingsrook.qqq.backend.core.model.actions.tables.query.QFilterCriteria;
 import com.kingsrook.qqq.backend.core.model.actions.tables.query.QFilterOrderBy;
@@ -185,12 +186,12 @@ public class CrmHealthChecks
 
 
    /*******************************************************************************
-    ** An unconfigured transport is degraded, not a claim that email can be sent.
+    ** An unconfigured transport is unknown, not a claim that email is degraded.
     *******************************************************************************/
    private HealthCheckOutcome email() throws QException
    {
       return (transport.readiness() == CrmReadiness.NOT_CONFIGURED
-         ? HealthCheckOutcome.degraded("Email transport not configured")
+         ? HealthCheckOutcome.unknown("Email transport not configured").withDetails(new HealthDetails().withValue("configured", false))
          : HealthCheckOutcome.up("Email transport ready"));
    }
 
