@@ -58,6 +58,15 @@ public class CrmQBitConfig implements QBitConfig
 
    private String tokenSecret;
 
+   private String  emailBrandName;
+   private String  fromAddress;
+   private String  replyToAddress;
+   private String  confirmUrlTemplate;
+   private String  unsubscribeUrlTemplate;
+   private boolean sendWelcomeEmail;
+   private String  welcomeEmailSubject;
+   private String  welcomeEmailBodyMarkdown;
+
    private String                                      defaultBackendNameForTables;
    private Boolean                                     inferBackendNames = true;
    private Boolean                                     appEnabled = true;
@@ -412,6 +421,158 @@ public class CrmQBitConfig implements QBitConfig
    public CrmQBitConfig withSharedEmailTemplates(boolean sharedEmailTemplates)
    {
       this.sharedEmailTemplates = sharedEmailTemplates;
+      return (this);
+   }
+
+
+   /*******************************************************************************
+    ** Optional email brand name passed to qbit-email for list/intake emails.
+    *******************************************************************************/
+   public String getEmailBrandName()
+   {
+      return (emailBrandName);
+   }
+
+
+   /*******************************************************************************
+    ** Configure emailBrandName; null lets qbit-email resolve the app/default brand.
+    *******************************************************************************/
+   public CrmQBitConfig withEmailBrandName(String emailBrandName)
+   {
+      this.emailBrandName = emailBrandName;
+      return (this);
+   }
+
+
+   /*******************************************************************************
+    ** Optional From address passed to qbit-email for list/intake emails.
+    *******************************************************************************/
+   public String getFromAddress()
+   {
+      return (fromAddress);
+   }
+
+
+   /*******************************************************************************
+    ** Configure fromAddress for CRM intake emails.
+    *******************************************************************************/
+   public CrmQBitConfig withFromAddress(String fromAddress)
+   {
+      this.fromAddress = fromAddress;
+      return (this);
+   }
+
+
+   /*******************************************************************************
+    ** Optional Reply-To address passed to qbit-email for list/intake emails.
+    *******************************************************************************/
+   public String getReplyToAddress()
+   {
+      return (replyToAddress);
+   }
+
+
+   /*******************************************************************************
+    ** Configure replyToAddress for CRM intake emails.
+    *******************************************************************************/
+   public CrmQBitConfig withReplyToAddress(String replyToAddress)
+   {
+      this.replyToAddress = replyToAddress;
+      return (this);
+   }
+
+
+   /*******************************************************************************
+    ** Optional URL template for double opt-in confirmation links (must include {token}).
+    *******************************************************************************/
+   public String getConfirmUrlTemplate()
+   {
+      return (confirmUrlTemplate);
+   }
+
+
+   /*******************************************************************************
+    ** Configure confirmUrlTemplate, e.g. https://example.com/newsletter/confirm?token={token}.
+    *******************************************************************************/
+   public CrmQBitConfig withConfirmUrlTemplate(String confirmUrlTemplate)
+   {
+      this.confirmUrlTemplate = confirmUrlTemplate;
+      return (this);
+   }
+
+
+   /*******************************************************************************
+    ** Optional URL template for 1-click unsubscribe links (must include {token}).
+    *******************************************************************************/
+   public String getUnsubscribeUrlTemplate()
+   {
+      return (unsubscribeUrlTemplate);
+   }
+
+
+   /*******************************************************************************
+    ** Configure unsubscribeUrlTemplate, e.g. https://example.com/newsletter/unsubscribe?token={token}.
+    *******************************************************************************/
+   public CrmQBitConfig withUnsubscribeUrlTemplate(String unsubscribeUrlTemplate)
+   {
+      this.unsubscribeUrlTemplate = unsubscribeUrlTemplate;
+      return (this);
+   }
+
+
+   /*******************************************************************************
+    ** Whether to send a branded MARKETING welcome email upon Phase-2 opt-in confirmation.
+    *******************************************************************************/
+   public boolean getSendWelcomeEmail()
+   {
+      return (sendWelcomeEmail);
+   }
+
+
+   /*******************************************************************************
+    ** Configure whether to send a welcome email after double opt-in confirmation.
+    *******************************************************************************/
+   public CrmQBitConfig withSendWelcomeEmail(boolean sendWelcomeEmail)
+   {
+      this.sendWelcomeEmail = sendWelcomeEmail;
+      return (this);
+   }
+
+
+   /*******************************************************************************
+    ** Optional custom subject for the Phase-2 welcome email.
+    *******************************************************************************/
+   public String getWelcomeEmailSubject()
+   {
+      return (welcomeEmailSubject);
+   }
+
+
+   /*******************************************************************************
+    ** Configure custom welcome email subject.
+    *******************************************************************************/
+   public CrmQBitConfig withWelcomeEmailSubject(String welcomeEmailSubject)
+   {
+      this.welcomeEmailSubject = welcomeEmailSubject;
+      return (this);
+   }
+
+
+   /*******************************************************************************
+    ** Optional custom Markdown body for the Phase-2 welcome email.
+    *******************************************************************************/
+   public String getWelcomeEmailBodyMarkdown()
+   {
+      return (welcomeEmailBodyMarkdown);
+   }
+
+
+   /*******************************************************************************
+    ** Configure custom Markdown body for the Phase-2 welcome email.
+    *******************************************************************************/
+   public CrmQBitConfig withWelcomeEmailBodyMarkdown(String welcomeEmailBodyMarkdown)
+   {
+      this.welcomeEmailBodyMarkdown = welcomeEmailBodyMarkdown;
       return (this);
    }
 

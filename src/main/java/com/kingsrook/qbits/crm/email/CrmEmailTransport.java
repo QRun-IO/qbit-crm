@@ -105,9 +105,22 @@ public class CrmEmailTransport
       if(emailInstalled())
       {
          String key = "crm:" + purpose + ":" + id;
-         var result = EmailApi.sendOnce(new EmailApiRequest().withTo(address).withSubject(subject).withMarkdownBody(body)
+         EmailApiRequest request = new EmailApiRequest().withTo(address).withSubject(subject).withMarkdownBody(body)
             .withCategory(marketing ? EmailApiCategory.MARKETING : EmailApiCategory.TRANSACTIONAL)
-            .withLinkedRecord("crm_contact", contactId).withSender("crm", purpose).withIdempotencyKey(key), key);
+            .withLinkedRecord("crm_contact", contactId).withSender("crm", purpose).withIdempotencyKey(key);
+         if(config.getEmailBrandName() != null && !config.getEmailBrandName().isBlank())
+         {
+            request.withBrandName(config.getEmailBrandName());
+         }
+         if(config.getFromAddress() != null && !config.getFromAddress().isBlank())
+         {
+            request.withFrom(config.getFromAddress());
+         }
+         if(config.getReplyToAddress() != null && !config.getReplyToAddress().isBlank())
+         {
+            request.withReplyTo(config.getReplyToAddress());
+         }
+         var result = EmailApi.sendOnce(request, key);
          if(result.outcome() == EmailApiEffectOutcome.REFUSED)
          {
             throw (new QUserFacingException("The email service could not accept this message."));
@@ -207,6 +220,68 @@ public class CrmEmailTransport
       }
       return (EmailApi.getMessageByIdempotencyKey(key).map(message -> new Delivery(String.valueOf(message.id()),
          status(message.status()), message.sentDate(), message.deliveredDate(), null, null, null)));
+   }
+
+   /*******************************************************************************
+    ** Propagate MARKETING opt-out suppression to qbit-email when installed.
+    *******************************************************************************/
+   public void suppressMarketing(String address, String reason) throws QException
+   {
+      if(address == null || address.isBlank() || !emailInstalled())
+      {
+         return;
+      }
+      try
+      {
+         java.lang.reflect.Method suppress = EmailApi.class.getMethod("suppress", String.class, EmailApiCategory.class, String.class);
+         suppress.invoke(null, address, EmailApiCategory.MARKETING, reason);
+      }
+      catch(NoSuchMethodException e)
+      {
+         // Older qbit-email release without programmatic suppression API.
+      }
+      catch(java.lang.reflect.InvocationTargetException e)
+      {
+         if(e.getCause() instanceof QException qe)
+         {
+            throw (qe);
+         }
+      }
+      catch(IllegalAccessException ignored)
+      {
+         // Ignored for optional API compatibility.
+      }
+   }
+
+   /*******************************************************************************
+    ** Clear prior UNSUBSCRIBE MARKETING suppression on fresh explicit opt-in.
+    *******************************************************************************/
+   public void clearMarketingSuppression(String address) throws QException
+   {
+      if(address == null || address.isBlank() || !emailInstalled())
+      {
+         return;
+      }
+      try
+      {
+         java.lang.reflect.Method clear = EmailApi.class.getMethod("clearSuppression", String.class, EmailApiCategory.class);
+         clear.invoke(null, address, EmailApiCategory.MARKETING);
+      }
+      catch(NoSuchMethodException e)
+      {
+         // Older qbit-email release without programmatic suppression API.
+      }
+      catch(java.lang.reflect.InvocationTargetException e)
+      {
+         if(e.getCause() instanceof QException qe)
+         {
+            throw (qe);
+         }
+      }
+      catch(IllegalAccessException ignored)
+      {
+         // Ignored for optional API compatibility.
+      }
    }
 
    /*******************************************************************************

@@ -171,18 +171,29 @@ public class CrmIntakeApi
          member = store.update("crm_email_list_member", values.withValue("id", member.getValueInteger("id")));
       }
       Integer memberId = member.getValueInteger("id");
+      String normalizedEmail = normalize(request.email());
+      String listName = list.getValueString("name") != null && !list.getValueString("name").isBlank()
+         ? list.getValueString("name") : request.listKey();
       if(doubleOptIn)
       {
          String token = tokens.issue("confirm", memberId, listId);
          String hash = CrmTokens.hash(token);
          store.update("crm_email_list_member", new QRecord().withValue("id", memberId)
             .withValue("confirmationTokenHash", hash).withValue("confirmationSentDate", Instant.now()));
-         transport.send("confirm", memberId + ":" + hash, contactId, normalize(request.email()), "Confirm your subscription",
-            "Please confirm your subscription: " + tokens.url("confirm", token), true);
+         String confirmUrl = tokens.url("confirm", token);
+         String confirmMarkdown = "## Confirm your subscription to " + listName + "\n\n"
+            + "Someone requested to subscribe **" + normalizedEmail + "** to **" + listName + "**.\n\n"
+            + "[Confirm Subscription](" + confirmUrl + ")\n\n"
+            + "Or copy and paste this link into your browser:\n" + confirmUrl + "\n\n"
+            + "If you did not request this email, you can safely ignore it — you will not be subscribed unless you confirm.";
+         transport.send("confirm", memberId + ":" + hash, contactId, normalizedEmail,
+            "Confirm your subscription to " + listName, confirmMarkdown, false);
          return (new CrmSubscribeResult(SubscriptionStatus.PENDING_CONFIRMATION));
       }
       consent(contactId, CrmConsentType.EMAIL, CrmConsentStatus.GRANTED, CrmLegalBasis.CONSENT, request.source(), wording, submission.getValueInteger("id"));
       store.update("crm_contact", new QRecord().withValue("id", contactId).withValue("unsubscribeDate", null));
+      refreshListMemberCount(listId);
+      transport.clearMarketingSuppression(normalizedEmail);
       return (new CrmSubscribeResult(SubscriptionStatus.SUBSCRIBED));
    }
 
@@ -202,16 +213,34 @@ public class CrmIntakeApi
       {
          return;
       }
+      QRecord list = store.get("crm_email_list", claims.listId());
       if(!CrmListMemberStatus.PENDING_CONFIRMATION.getId().equals(member.getValueInteger("status"))
-         || !Boolean.TRUE.equals(store.get("crm_email_list", claims.listId()).getValueBoolean("isActive")))
+         || !Boolean.TRUE.equals(list.getValueBoolean("isActive")))
       {
          throw (new QUserFacingException("This subscription cannot be confirmed."));
       }
-      store.get("crm_contact", member.getValueInteger("contactId"));
-      consent(member.getValueInteger("contactId"), CrmConsentType.EMAIL, CrmConsentStatus.GRANTED, CrmLegalBasis.CONSENT, member.getValueString("source"), member.getValueString("consentText"), member.getValueInteger("formSubmissionId"));
-      store.update("crm_contact", new QRecord().withValue("id", member.getValueInteger("contactId")).withValue("unsubscribeDate", null));
+      QRecord contact = store.get("crm_contact", member.getValueInteger("contactId"));
+      Integer contactId = contact.getValueInteger("id");
+      Instant now = Instant.now();
+      consent(contactId, CrmConsentType.EMAIL, CrmConsentStatus.GRANTED, CrmLegalBasis.CONSENT, member.getValueString("source"), member.getValueString("consentText"), member.getValueInteger("formSubmissionId"));
+      store.update("crm_contact", new QRecord().withValue("id", contactId).withValue("unsubscribeDate", null));
       store.update("crm_email_list_member", new QRecord().withValue("id", claims.id()).withValue("status", CrmListMemberStatus.SUBSCRIBED.getId())
-         .withValue("confirmedDate", Instant.now()).withValue("subscribedDate", Instant.now()));
+         .withValue("confirmedDate", now).withValue("subscribedDate", now));
+      refreshListMemberCount(claims.listId());
+      String email = member.getValueString("email") != null && !member.getValueString("email").isBlank()
+         ? normalize(member.getValueString("email")) : normalize(contact.getValueString("email"));
+      transport.clearMarketingSuppression(email);
+      if(config.getSendWelcomeEmail() && email != null && !email.isBlank())
+      {
+         String listName = list.getValueString("name") != null && !list.getValueString("name").isBlank()
+            ? list.getValueString("name") : "our newsletter";
+         String subject = config.getWelcomeEmailSubject() != null && !config.getWelcomeEmailSubject().isBlank()
+            ? config.getWelcomeEmailSubject() : "Welcome to " + listName;
+         String body = config.getWelcomeEmailBodyMarkdown() != null && !config.getWelcomeEmailBodyMarkdown().isBlank()
+            ? config.getWelcomeEmailBodyMarkdown()
+            : "## Welcome to " + listName + "\n\nYour subscription is confirmed. Thank you for joining us — you can unsubscribe anytime in one click below.";
+         transport.send("welcome", claims.id() + ":" + now.toEpochMilli(), contactId, email, subject, body, true);
+      }
    }
 
    /*******************************************************************************
@@ -228,23 +257,62 @@ public class CrmIntakeApi
     *******************************************************************************/
    public void unsubscribeByContact(Integer contactId, Integer listId, String source) throws QException
    {
-      store.get("crm_contact", contactId);
+      QRecord contact = store.get("crm_contact", contactId);
       QQueryFilter filter = new QQueryFilter(new QFilterCriteria("contactId", QCriteriaOperator.EQUALS, contactId));
       if(listId != null)
       {
          store.get("crm_email_list", listId);
          filter.addCriteria(new QFilterCriteria("emailListId", QCriteriaOperator.EQUALS, listId));
       }
+      java.util.Set<Integer> affectedListIds = new java.util.LinkedHashSet<>();
       for(QRecord member : store.query("crm_email_list_member", filter))
       {
          store.update("crm_email_list_member", new QRecord().withValue("id", member.getValueInteger("id"))
             .withValue("status", CrmListMemberStatus.UNSUBSCRIBED.getId()).withValue("unsubscribedDate", Instant.now()).withValue("confirmationTokenHash", null));
+         if(member.getValueInteger("emailListId") != null)
+         {
+            affectedListIds.add(member.getValueInteger("emailListId"));
+         }
+      }
+      if(listId != null)
+      {
+         affectedListIds.add(listId);
+      }
+      for(Integer affectedListId : affectedListIds)
+      {
+         refreshListMemberCount(affectedListId);
       }
       if(listId == null)
       {
          store.update("crm_contact", new QRecord().withValue("id", contactId).withValue("unsubscribeDate", Instant.now()));
       }
       consent(contactId, CrmConsentType.EMAIL, CrmConsentStatus.WITHDRAWN, CrmLegalBasis.CONSENT, source, "Email consent withdrawn", null);
+      String contactEmail = contact.getValueString("email");
+      if(contactEmail != null && !contactEmail.isBlank())
+      {
+         boolean shouldSuppress = listId == null || store.query("crm_email_list_member", new QQueryFilter(
+            new QFilterCriteria("contactId", QCriteriaOperator.EQUALS, contactId),
+            new QFilterCriteria("status", QCriteriaOperator.EQUALS, CrmListMemberStatus.SUBSCRIBED.getId()))).isEmpty();
+         if(shouldSuppress)
+         {
+            transport.suppressMarketing(normalize(contactEmail), "UNSUBSCRIBE");
+         }
+      }
+   }
+
+   /*******************************************************************************
+    ** Recalculate and persist active SUBSCRIBED member_count on crm_email_list.
+    *******************************************************************************/
+   private void refreshListMemberCount(Integer listId) throws QException
+   {
+      if(listId == null)
+      {
+         return;
+      }
+      int activeCount = store.query("crm_email_list_member", new QQueryFilter(
+         new QFilterCriteria("emailListId", QCriteriaOperator.EQUALS, listId),
+         new QFilterCriteria("status", QCriteriaOperator.EQUALS, CrmListMemberStatus.SUBSCRIBED.getId()))).size();
+      store.update("crm_email_list", new QRecord().withValue("id", listId).withValue("memberCount", activeCount));
    }
 
    /*******************************************************************************

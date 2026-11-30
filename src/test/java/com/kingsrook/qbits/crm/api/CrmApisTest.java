@@ -597,11 +597,53 @@ public class CrmApisTest extends BaseTest
    }
 
    /*******************************************************************************
-    ** Capture confirmation mail without a network provider.
+    ** Branded double opt-in with custom URL templates, welcome email, member_count,
+    ** and suppression sync across confirm & unsubscribe.
+    *******************************************************************************/
+   @Test
+   void customUrlTemplatesWelcomeEmailMemberCountAndSuppressionSync() throws Exception
+   {
+      config.withConfirmUrlTemplate("https://shop.example.test/newsletter/confirm?token={token}")
+         .withUnsubscribeUrlTemplate("https://shop.example.test/newsletter/unsubscribe?token={token}")
+         .withSendWelcomeEmail(true)
+         .withEmailBrandName("shopbrand")
+         .withFromAddress("Shop <hello@shop.example.test>")
+         .withReplyToAddress("hello@shop.example.test");
+      Integer listId = list("dispatch", true);
+      assertThat(intake.subscribe(signup("dispatch")).status()).isEqualTo(SubscriptionStatus.PENDING_CONFIRMATION);
+      assertThat(transport.lastPurpose).isEqualTo("confirm");
+      assertThat(transport.lastMarketing).isFalse();
+      assertThat(transport.lastBody).contains("https://shop.example.test/newsletter/confirm?token=");
+      assertThat(CrmStore.asUser().get("crm_email_list", listId).getValueInteger("memberCount")).isEqualTo(0);
+
+      intake.confirm(transport.token);
+      assertThat(CrmStore.asUser().get("crm_email_list", listId).getValueInteger("memberCount")).isEqualTo(1);
+      assertThat(transport.clearedSuppressions).containsExactly("subscriber@example.test");
+      assertThat(transport.lastPurpose).isEqualTo("welcome");
+      assertThat(transport.lastMarketing).isTrue();
+      assertThat(transport.lastSubject).contains("Welcome to");
+
+      QRecord member = CrmStore.asUser().query("crm_email_list_member", null).get(0);
+      String unsubUrl = marketing.buildUnsubscribeUrl(member.getValueInteger("contactId"), listId);
+      assertThat(unsubUrl).startsWith("https://shop.example.test/newsletter/unsubscribe?token=");
+      String rawUnsubToken = java.net.URLDecoder.decode(unsubUrl.substring(unsubUrl.indexOf("token=") + 6), java.nio.charset.StandardCharsets.UTF_8);
+      intake.unsubscribe(rawUnsubToken);
+      assertThat(CrmStore.asUser().get("crm_email_list", listId).getValueInteger("memberCount")).isEqualTo(0);
+      assertThat(transport.suppressedAddresses).containsExactly("subscriber@example.test");
+   }
+
+   /*******************************************************************************
+    ** Capture confirmation and welcome mail without a network provider.
     *******************************************************************************/
    private static class FakeTransport extends CrmEmailTransport
    {
       private String token;
+      private String lastPurpose;
+      private boolean lastMarketing;
+      private String lastSubject;
+      private String lastBody;
+      private final List<String> suppressedAddresses = new ArrayList<>();
+      private final List<String> clearedSuppressions = new ArrayList<>();
 
       /*******************************************************************************
        ** Configure the fake with the same instance settings.
@@ -620,10 +662,40 @@ public class CrmApisTest extends BaseTest
       @Override
       public void send(String purpose, String id, Integer contactId, String address, String subject, String body, boolean marketing)
       {
-         assertThat(purpose).isEqualTo("confirm");
-         assertThat(marketing).isTrue();
-         assertThat(body).contains("https://crm.example.test/qqq/hooks/crm/confirm/");
-         token = body.substring(body.lastIndexOf('/') + 1);
+         this.lastPurpose = purpose;
+         this.lastMarketing = marketing;
+         this.lastSubject = subject;
+         this.lastBody = body;
+         if("confirm".equals(purpose))
+         {
+            assertThat(marketing).isFalse();
+            java.util.regex.Matcher qm = java.util.regex.Pattern.compile("token=([^\\s)\\]>\"']+)").matcher(body);
+            java.util.regex.Matcher pm = java.util.regex.Pattern.compile("/qqq/hooks/crm/confirm/([^\\s)\\]>\"']+)").matcher(body);
+            if(qm.find())
+            {
+               token = java.net.URLDecoder.decode(qm.group(1), java.nio.charset.StandardCharsets.UTF_8);
+            }
+            else if(pm.find())
+            {
+               token = pm.group(1);
+            }
+         }
+         else if("welcome".equals(purpose))
+         {
+            assertThat(marketing).isTrue();
+         }
+      }
+
+      @Override
+      public void suppressMarketing(String address, String reason)
+      {
+         suppressedAddresses.add(address);
+      }
+
+      @Override
+      public void clearMarketingSuppression(String address)
+      {
+         clearedSuppressions.add(address);
       }
    }
 }

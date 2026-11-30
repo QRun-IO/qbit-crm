@@ -132,10 +132,21 @@ public class CrmTokens
    }
 
    /*******************************************************************************
-    ** Build a link from the host's explicitly configured public origin/path.
+    ** Build a link from a configured URL template or the host's public origin/path.
     *******************************************************************************/
    public String url(String purpose, String token) throws QUserFacingException
    {
+      String template = "confirm".equals(purpose) ? config.getConfirmUrlTemplate()
+         : "unsubscribe".equals(purpose) ? config.getUnsubscribeUrlTemplate() : null;
+      if(template != null && !template.isBlank())
+      {
+         if(!template.matches("https?://\\S+") || !template.contains("{token}"))
+         {
+            throw (new QUserFacingException("CRM URL template must be an http(s) URL containing {token}."));
+         }
+         String encoded = java.net.URLEncoder.encode(token, StandardCharsets.UTF_8);
+         return (template.replace("{token}", encoded));
+      }
       String base = config.getPublicBaseUrl();
       if(base == null || !base.matches("https?://[^\\s?#]+"))
       {
