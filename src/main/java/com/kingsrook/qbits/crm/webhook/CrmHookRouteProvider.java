@@ -82,7 +82,7 @@ public class CrmHookRouteProvider implements QJavalinRouteProviderInterface
       {
          QContext.init(instance, new QSystemUserSession(instance));
          context.header("Cache-Control", "no-store").header("Referrer-Policy", "no-referrer")
-            .header("Content-Security-Policy", "default-src 'none'; form-action 'self'; frame-ancestors 'none'");
+            .header("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'");
          String token = context.pathParam("token");
          new CrmTokens(CrmApi.config()).verify(token, purpose);
          if(post)
@@ -119,14 +119,39 @@ public class CrmHookRouteProvider implements QJavalinRouteProviderInterface
    }
 
    /*******************************************************************************
-    ** All content is fixed text; the browser posts to its current URL without embedding the token.
+    ** All content is fixed text plus instance branding; the browser posts to its
+    ** current URL without embedding any personal data or token.
     *******************************************************************************/
    private void page(Context context, int status, String title, String message, String button)
    {
+      var branding = instance == null ? null : instance.getBranding();
+      String brandName = branding != null && branding.getAppName() != null && !branding.getAppName().isBlank()
+         ? escapeHtml(branding.getAppName()) : "Email Preferences";
+      String accent = branding != null && branding.getAccentColor() != null && branding.getAccentColor().matches("#[0-9a-fA-F]{6}")
+         ? branding.getAccentColor() : "#2459a6";
       context.status(status).contentType("text/html; charset=utf-8").result("<!doctype html><html lang=\"en\"><head>"
-         + "<meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>" + title
-         + "</title></head><body><main><h1>" + title + "</h1><p>" + message + "</p>"
-         + (button == null ? "" : "<form method=\"post\"><button type=\"submit\">" + button + "</button></form>")
+         + "<meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"
+         + "<meta name=\"color-scheme\" content=\"light dark\"><title>" + escapeHtml(title) + " · " + brandName + "</title>"
+         + "<style>:root{color-scheme:light dark}*{box-sizing:border-box}body{margin:0;padding:24px;font:16px/1.6 system-ui,-apple-system,sans-serif;background:#faf7f2;color:#1c1917}"
+         + "main{max-width:540px;margin:48px auto;padding:32px;background:#ffffff;border:1px solid #e5e0d8;border-radius:12px}"
+         + ".brand{font-size:13px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:" + accent + ";margin:0 0 10px 0}"
+         + "h1{margin:0 0 12px 0;font-size:24px;line-height:1.3}p{margin:0 0 20px 0;color:#44403c}"
+         + "button{padding:12px 22px;font:inherit;font-weight:600;background:" + accent + ";color:#ffffff;border:0;border-radius:8px;cursor:pointer}"
+         + "@media(prefers-color-scheme:dark){body{background:#171412;color:#f6f1e9}main{background:#211d1a;border-color:#3a322c}p{color:#c9bfb4}}</style>"
+         + "</head><body><main><div class=\"brand\">" + brandName + "</div><h1>" + escapeHtml(title) + "</h1><p>" + escapeHtml(message) + "</p>"
+         + (button == null ? "" : "<form method=\"post\"><button type=\"submit\">" + escapeHtml(button) + "</button></form>")
          + "</main></body></html>");
+   }
+
+   /*******************************************************************************
+    ** Escape HTML special characters for safe brand rendering.
+    *******************************************************************************/
+   private static String escapeHtml(String text)
+   {
+      if(text == null)
+      {
+         return ("");
+      }
+      return (text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;"));
    }
 }
