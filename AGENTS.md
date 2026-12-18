@@ -4,7 +4,7 @@ CRM metadata, processes and widgets for QQQ. P1 upgrades the platform; later pha
 
 ## Build
 
-Use Java 21 and the Maven wrapper: `./mvnw -q verify` runs checkstyle, tests and JaCoCo (70% instructions, 90% classes). Parent: `qbit-build-parent:2.1.2`; default-active `qqq-snapshot` BOM: `4.1.0-RC.6`. Architecture guardrails and strict UI API routes stay enabled.
+Use Java 21 and the Maven wrapper: `./mvnw -q verify` runs checkstyle, tests and JaCoCo (70% instructions, 90% classes). The candidate inherits QQQ `4.3.0-RC.1` from `qbit-build-parent:3.0.0-RC.1`. Architecture guardrails and strict UI API routes stay enabled.
 
 ## Conventions
 

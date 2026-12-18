@@ -1,4 +1,9 @@
 /*
+ * Copyright (c) 2021-2026 Kingsrook, LLC
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/*
  * QQQ - Low-code Application Framework for Engineers.
  * Copyright (C) 2021-2026.  Kingsrook, LLC
  * 651 N Broad St Ste 205 # 6917 | Middletown DE 19709 | United States
@@ -43,6 +48,7 @@ import com.kingsrook.qqq.backend.core.model.metadata.QAuthenticationType;
 import com.kingsrook.qqq.backend.core.model.metadata.QInstance;
 import com.kingsrook.qqq.backend.core.model.metadata.authentication.QAuthenticationMetaData;
 import com.kingsrook.qqq.backend.core.model.metadata.code.QCodeReference;
+import com.kingsrook.qqq.backend.core.model.metadata.tables.TablesPossibleValueSourceMetaDataProvider;
 import com.kingsrook.qqq.backend.core.model.savedbulkloadprofiles.SavedBulkLoadProfileMetaDataProvider;
 import com.kingsrook.qqq.backend.core.model.session.QSystemUserSession;
 import com.kingsrook.qqq.backend.core.processes.implementations.bulk.insert.model.BulkLoadProfile;
@@ -161,18 +167,22 @@ class CrmHealthBulkLoadTest extends BaseTest
       {
          // Host has no additional backend details.
       });
-      QContext.getQInstance().addTable(table);
+      QInstance instance = QContext.getQInstance();
+      instance.addPossibleValueSource(TablesPossibleValueSourceMetaDataProvider.defineTablesPossibleValueSource(instance));
+      instance.addTable(table);
       CrmBulkLoadProfiles.ensure();
       CrmBulkLoadProfiles.ensure();
-      var rows = new QueryAction().execute(new QueryInput("savedBulkLoadProfile")).getRecords();
+      var rows = new QueryAction().execute(new QueryInput("savedBulkLoadProfile").withShouldTranslatePossibleValues(true)).getRecords();
       assertThat(rows).hasSize(3);
       for(QRecord row : rows)
       {
+         var targetTable = instance.getTable(row.getValueString("tableName"));
+         assertThat(row.getDisplayValue("tableName")).isNotBlank().isEqualTo(targetTable.getLabel());
          BulkLoadProfile profile = new ObjectMapper().readValue(row.getValueString("mappingJson"), BulkLoadProfile.class);
          assertThat(profile.getHasHeaderRow()).isTrue();
          assertThat(profile.getLayout()).isEqualTo("FLAT");
          assertThat(profile.getFieldList()).isNotEmpty();
-         profile.getFieldList().forEach(field -> assertThat(QContext.getQInstance().getTable(row.getValueString("tableName")).getField(field.getFieldName())).isNotNull());
+         profile.getFieldList().forEach(field -> assertThat(targetTable.getField(field.getFieldName())).isNotNull());
          if(row.getValueString("tableName").equals("crm_contact"))
          {
             assertThat(profile.getFieldList().stream().map(field -> field.getHeaderName())).containsExactlyElementsOf(

@@ -1,10 +1,10 @@
 # QBit CRM
 
-**0.2.0-SNAPSHOT — unreleased, P1 Platform + P2 App, home and nav.** CRM tables, processes and widgets for QQQ applications. This work upgrades the build, names, permissions, audit integration and database schema, and supplies the CRM app and record navigation. It does not complete the later 0.2.0 product phases.
+**0.2.0-RC.10 — unreleased, P1 Platform + P2 App, home and nav.** CRM tables, processes and widgets for QQQ applications. This work upgrades the build, names, permissions, audit integration and database schema, and supplies the CRM app and record navigation. It does not complete the later 0.2.0 product phases.
 
 ## Build and verification
 
-Use **Java 21** and the included Maven wrapper (**Maven 3.9.11**). The build uses `com.kingsrook:qbit-build-parent:2.1.2` and a default-active `qqq-snapshot` profile importing `qqq-bom-pom:4.1.0-RC.6`.
+Use **Java 21** and the included Maven wrapper (**Maven 3.9.11**). The CRM `0.2.0-RC.10` candidate uses `qbit-build-parent:3.0.0-RC.1`, QQQ `4.3.0-RC.1` and optional `qbit-email:0.2.0-RC.5`. Make these artifacts available to Maven before building. The pinned Gitea workflow verifies without publishing.
 
 ```sh
 ./mvnw -q verify
@@ -20,17 +20,17 @@ The H2 tests execute the shipped PostgreSQL DDL in PostgreSQL mode. They verify 
 
 ## Install in a host application
 
-1. Build/install this unreleased snapshot with `./mvnw install`, or resolve the same artifact from your configured snapshot repository. The dependency version is explicit; do not assume the QQQ BOM manages this QBit.
+1. Install the local candidate with `./mvnw install` and specify its version in the host POM.
 
 ```xml
 <dependency>
    <groupId>com.kingsrook.qbits</groupId>
    <artifactId>qbit-crm</artifactId>
-   <version>0.2.0-SNAPSHOT</version>
+   <version>0.2.0-RC.10</version>
 </dependency>
 ```
 
-2. Align the host with QQQ **4.1.0-RC.6**. For a new database, apply [the reference PostgreSQL DDL](docs/ddl/postgres.sql), or include the packaged Liquibase formatted SQL at `db/liquibase/qbit-crm/crm.changelog.sql`. Choose one installation path. The Java producer does not create the schema.
+2. Align the host with QQQ **4.3.0-RC.1**. For a new database, apply [the reference PostgreSQL DDL](docs/ddl/postgres.sql), or include the packaged Liquibase formatted SQL at `db/liquibase/qbit-crm/crm.changelog.sql`. Choose one installation path. The Java producer does not create the schema.
 
 3. Register the host backend and authentication, then produce and add the CRM metadata:
 
@@ -277,3 +277,12 @@ The signed route uses a system session solely for the IDs authorized by that lin
 Direct callers can also use `confirm(token)`, `unsubscribe(token)` and
 `unsubscribeByContact(contactId, listIdOrNull, source)`. Pages contain no personal
 data and responses disable caching and referrer forwarding.
+
+## Build, install and use the QQQ 4.3 candidate
+
+Use Java 21. Make sure Maven can resolve QQQ 4.3.0-RC.1, qbit-build-parent 3.0.0-RC.1 and any required sibling QBits.
+Run `bash ./mvnw -B install` from the repository root to test and install the candidate locally.
+Add `com.kingsrook.qbits:qbit-crm:0.2.0-RC.10` to a test application. The entry point is `com.kingsrook.qbits.crm.CrmQBitProducer`.
+
+The release target is the Product tier of KofTwentyTwo standards 1.2.1. Certification is pending.
+See [contribution guidelines](CONTRIBUTING.md) and [security reporting and support](SECURITY.md).
