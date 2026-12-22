@@ -1,6 +1,33 @@
+/*
+ * Copyright (c) 2021-2026 Kingsrook, LLC
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/*
+ * QQQ - Low-code Application Framework for Engineers.
+ * Copyright (C) 2021-2026.  Kingsrook, LLC
+ * 651 N Broad St Ste 205 # 6917 | Middletown DE 19709 | United States
+ * contact@kingsrook.com
+ * https://github.com/Kingsrook/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+
 /*******************************************************************************
  ** Unit test for FormSubmission entity
  *******************************************************************************/
+
 package com.kingsrook.qbits.crm.core.model;
 
 
@@ -66,8 +93,8 @@ class FormSubmissionTest extends BaseTest
       ///////////////////////////
       // technical fields      //
       ///////////////////////////
-      assertThat(table.getFields()).containsKey("ipAddress");
-      assertThat(table.getFields()).containsKey("userAgent");
+      assertThat(table.getFields()).doesNotContainKey("ipAddress");
+      assertThat(table.getFields()).doesNotContainKey("userAgent");
       assertThat(table.getFields()).containsKey("metadata");
 
       assertThat(table.getIcon().getName()).isEqualTo("dynamic_form");
@@ -84,7 +111,7 @@ class FormSubmissionTest extends BaseTest
       InsertInput insertInput = new InsertInput();
       insertInput.setTableName(FormSubmission.TABLE_NAME);
       insertInput.setRecords(List.of(new FormSubmission()
-         .withFormType(CrmFormType.DEMO_REQUEST.getId())
+         .withFormKey("test-form").withFormType(CrmFormType.DEMO_REQUEST.getId())
          .withEmail("test@example.com")
          .withFirstName("Jane")
          .withLastName("Smith")
@@ -93,7 +120,6 @@ class FormSubmissionTest extends BaseTest
          .withUtmMedium("cpc")
          .withUtmCampaign("spring2026")
          .withConversionStatus(CrmFormConversionStatus.NEW.getId())
-         .withIpAddress("192.168.1.1")
          .toQRecord()));
       InsertOutput insertOutput = new InsertAction().execute(insertInput);
       assertThat(insertOutput.getRecords()).hasSize(1);
@@ -111,7 +137,6 @@ class FormSubmissionTest extends BaseTest
       assertThat(fetched.getUtmSource()).isEqualTo("google");
       assertThat(fetched.getUtmMedium()).isEqualTo("cpc");
       assertThat(fetched.getUtmCampaign()).isEqualTo("spring2026");
-      assertThat(fetched.getIpAddress()).isEqualTo("192.168.1.1");
    }
 
 }

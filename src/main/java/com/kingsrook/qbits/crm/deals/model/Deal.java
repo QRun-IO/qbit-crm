@@ -1,6 +1,33 @@
+/*
+ * Copyright (c) 2021-2026 Kingsrook, LLC
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/*
+ * QQQ - Low-code Application Framework for Engineers.
+ * Copyright (C) 2021-2026.  Kingsrook, LLC
+ * 651 N Broad St Ste 205 # 6917 | Middletown DE 19709 | United States
+ * contact@kingsrook.com
+ * https://github.com/Kingsrook/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+
 /*******************************************************************************
  ** QRecord Entity for Deal table
  *******************************************************************************/
+
 package com.kingsrook.qbits.crm.deals.model;
 
 
@@ -8,12 +35,15 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
-import com.kingsrook.qbits.crm.CrmQBitConfig;
 import com.kingsrook.qbits.crm.activities.model.Activity;
 import com.kingsrook.qbits.crm.core.model.Company;
+import com.kingsrook.qbits.crm.core.model.Contact;
 import com.kingsrook.qbits.crm.core.model.LeadSource;
 import com.kingsrook.qbits.crm.core.model.enums.CrmDealPriority;
 import com.kingsrook.qqq.backend.core.exceptions.QException;
+import com.kingsrook.qqq.backend.core.model.actions.tables.query.QCriteriaOperator;
+import com.kingsrook.qqq.backend.core.model.actions.tables.query.QFilterCriteria;
+import com.kingsrook.qqq.backend.core.model.actions.tables.query.QQueryFilter;
 import com.kingsrook.qqq.backend.core.model.data.QField;
 import com.kingsrook.qqq.backend.core.model.data.QRecord;
 import com.kingsrook.qqq.backend.core.model.data.QRecordEntity;
@@ -26,19 +56,16 @@ import com.kingsrook.qqq.backend.core.model.metadata.producers.annotations.Child
 import com.kingsrook.qqq.backend.core.model.metadata.producers.annotations.ChildRecordListWidget;
 import com.kingsrook.qqq.backend.core.model.metadata.producers.annotations.ChildTable;
 import com.kingsrook.qqq.backend.core.model.metadata.producers.annotations.QMetaDataProducingEntity;
-import com.kingsrook.qqq.backend.core.model.metadata.qbits.QBitProductionContext;
-import com.kingsrook.qqq.backend.core.model.metadata.security.RecordSecurityLock;
 import com.kingsrook.qqq.backend.core.model.metadata.tables.QFieldSection;
 import com.kingsrook.qqq.backend.core.model.metadata.tables.QTableMetaData;
 import com.kingsrook.qqq.backend.core.model.metadata.tables.SectionFactory;
 import com.kingsrook.qqq.backend.core.model.metadata.tables.Tier;
-import com.kingsrook.qqq.backend.core.utils.collections.MutableList;
 
 
 /*******************************************************************************
  ** QRecord Entity for Deal table -- the primary revenue-tracking record in the
  ** CRM. Deals move through pipeline stages and are linked to contacts, companies,
- ** products, activities, and tags.
+ ** products and activities.
  *******************************************************************************/
 @QMetaDataProducingEntity(
    produceTableMetaData = true,
@@ -56,11 +83,6 @@ import com.kingsrook.qqq.backend.core.utils.collections.MutableList;
          childJoin = @ChildJoin(enabled = true),
          childRecordListWidget = @ChildRecordListWidget(label = "Products", enabled = true, maxRows = 50)),
       @ChildTable(
-         childTableEntityClass = DealTag.class,
-         joinFieldName = "dealId",
-         childJoin = @ChildJoin(enabled = true),
-         childRecordListWidget = @ChildRecordListWidget(label = "Tags", enabled = true, maxRows = 50)),
-      @ChildTable(
          childTableEntityClass = DealStageHistory.class,
          joinFieldName = "dealId",
          childJoin = @ChildJoin(enabled = true),
@@ -74,7 +96,7 @@ import com.kingsrook.qqq.backend.core.utils.collections.MutableList;
 )
 public class Deal extends QRecordEntity
 {
-   public static final String TABLE_NAME = "crmDeal";
+   public static final String TABLE_NAME = "crm_deal";
 
 
 
@@ -98,36 +120,22 @@ public class Deal extends QRecordEntity
             .withRecordLabelFields("name")
             .withSection(t1Section)
             .withSection(new QFieldSection("details", new QIcon().withName("info"), Tier.T2,
-               List.of("companyId", "ownerUserId", "leadSourceId", "priority",
+               List.of("primaryContactId", "companyId", "ownerUserId", "leadSourceId", "priority",
                   "probabilityOverridePct", "expectedCloseDate", "actualCloseDate",
                   "winLossReasonId", "weightedAmount", "amountInBaseCurrency")))
             .withSection(SectionFactory.defaultT2("description"))
             .withSection(SectionFactory.defaultT3("stageEnteredDate", "lastActivityDate", "createDate", "modifyDate"));
 
-         ///////////////////////////////////////////////////////////////
-         // inject security fields and locks from CrmQBitConfig      //
-         ///////////////////////////////////////////////////////////////
-         CrmQBitConfig config = (CrmQBitConfig) QBitProductionContext.peekQBitConfig();
-         if(config != null)
-         {
-            if(config.getSecurityFields() != null)
-            {
-               t1Section.setFieldNames(new MutableList<>(t1Section.getFieldNames()));
-               for(QFieldMetaData fieldMetaData : config.getSecurityFields())
-               {
-                  table.addField(fieldMetaData.clone());
-                  t1Section.getFieldNames().add(fieldMetaData.getName());
-               }
-            }
 
-            if(config.getRecordSecurityLocks() != null)
-            {
-               for(RecordSecurityLock lock : config.getRecordSecurityLocks())
-               {
-                  table.withRecordSecurityLock(lock);
-               }
-            }
-         }
+
+         ///////////////////////////////////////////////////////////
+         // Only offer stages belonging to the selected pipeline. //
+         ///////////////////////////////////////////////////////////
+         table.getField("pipelineStageId").withPossibleValueSourceFilter(new QQueryFilter(
+            new QFilterCriteria("pipelineId", QCriteriaOperator.EQUALS, "${input.pipelineId}")));
+
+         table.getField("primaryContactId").withPossibleValueSourceFilter(new QQueryFilter(
+            new QFilterCriteria("companyId", QCriteriaOperator.EQUALS, "${input.companyId}")));
 
          return (table);
       }
@@ -165,7 +173,10 @@ public class Deal extends QRecordEntity
    @QField(possibleValueSourceName = Company.TABLE_NAME)
    private Integer companyId;
 
-   @QField(isRequired = true)
+   @QField(possibleValueSourceName = Contact.TABLE_NAME)
+   private Integer primaryContactId;
+
+   @QField()
    private String ownerUserId;
 
    @QField(possibleValueSourceName = LeadSource.TABLE_NAME)
@@ -865,6 +876,34 @@ public class Deal extends QRecordEntity
    public Deal withModifyDate(Instant modifyDate)
    {
       this.modifyDate = modifyDate;
+      return (this);
+   }
+
+
+   /*******************************************************************************
+    ** The contact primarily responsible for this opportunity.
+    *******************************************************************************/
+   public Integer getPrimaryContactId()
+   {
+      return (primaryContactId);
+   }
+
+
+   /*******************************************************************************
+    ** Set the primary contact.
+    *******************************************************************************/
+   public void setPrimaryContactId(Integer primaryContactId)
+   {
+      this.primaryContactId = primaryContactId;
+   }
+
+
+   /*******************************************************************************
+    ** Set the primary contact fluently.
+    *******************************************************************************/
+   public Deal withPrimaryContactId(Integer primaryContactId)
+   {
+      this.primaryContactId = primaryContactId;
       return (this);
    }
 

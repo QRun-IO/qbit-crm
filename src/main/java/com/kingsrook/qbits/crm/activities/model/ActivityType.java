@@ -1,6 +1,33 @@
+/*
+ * Copyright (c) 2021-2026 Kingsrook, LLC
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/*
+ * QQQ - Low-code Application Framework for Engineers.
+ * Copyright (C) 2021-2026.  Kingsrook, LLC
+ * 651 N Broad St Ste 205 # 6917 | Middletown DE 19709 | United States
+ * contact@kingsrook.com
+ * https://github.com/Kingsrook/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+
 /*******************************************************************************
  ** QRecord Entity for the crm_activity_type table.
  *******************************************************************************/
+
 package com.kingsrook.qbits.crm.activities.model;
 
 
@@ -34,7 +61,7 @@ import com.kingsrook.qqq.backend.core.model.statusmessages.BadInputStatusMessage
 )
 public class ActivityType extends QRecordEntity
 {
-   public static final String TABLE_NAME = "crmActivityType";
+   public static final String TABLE_NAME = "crm_activity_type";
 
 
 
@@ -55,7 +82,8 @@ public class ActivityType extends QRecordEntity
             .withRecordLabelFormat("%s")
             .withRecordLabelFields("name")
             .withUniqueKey(new UniqueKey("name"))
-            .withSection(SectionFactory.defaultT1("id", "name", "iconName"))
+            .withUniqueKey(new UniqueKey("code"))
+            .withSection(SectionFactory.defaultT1("id", "name", "code", "iconName"))
             .withSection(SectionFactory.defaultT2("isSystem", "sortOrder", "isActive"))
             .withSection(SectionFactory.defaultT3("createDate", "modifyDate"));
 
@@ -93,6 +121,9 @@ public class ActivityType extends QRecordEntity
    }
 
 
+
+   @QField(maxLength = 50, valueTooLongBehavior = ValueTooLongBehavior.ERROR)
+   private String code;
 
    @QField(isEditable = false, isPrimaryKey = true)
    private Integer id;
@@ -382,6 +413,35 @@ public class ActivityType extends QRecordEntity
    public ActivityType withModifyDate(Instant modifyDate)
    {
       this.modifyDate = modifyDate;
+      return (this);
+   }
+
+
+
+   /*******************************************************************************
+    ** Getter for code
+    *******************************************************************************/
+   public String getCode()
+   {
+      return (this.code);
+   }
+
+
+   /*******************************************************************************
+    ** Setter for code
+    *******************************************************************************/
+   public void setCode(String code)
+   {
+      this.code = code;
+   }
+
+
+   /*******************************************************************************
+    ** Fluent setter for code
+    *******************************************************************************/
+   public ActivityType withCode(String code)
+   {
+      this.code = code;
       return (this);
    }
 

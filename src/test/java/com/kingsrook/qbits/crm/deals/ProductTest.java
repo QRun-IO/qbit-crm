@@ -1,6 +1,33 @@
+/*
+ * Copyright (c) 2021-2026 Kingsrook, LLC
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/*
+ * QQQ - Low-code Application Framework for Engineers.
+ * Copyright (C) 2021-2026.  Kingsrook, LLC
+ * 651 N Broad St Ste 205 # 6917 | Middletown DE 19709 | United States
+ * contact@kingsrook.com
+ * https://github.com/Kingsrook/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+
 /*******************************************************************************
  ** Unit tests for the Product entity.
  *******************************************************************************/
+
 package com.kingsrook.qbits.crm.deals;
 
 
@@ -31,6 +58,28 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  *******************************************************************************/
 class ProductTest extends BaseTest
 {
+
+   /*******************************************************************************
+    ** An informational catalog product has no invented price; slugs are unique.
+    *******************************************************************************/
+   @Test
+   void testUnpricedCatalogProductAndSlug() throws QException
+   {
+      InsertOutput first = new InsertAction().execute(new InsertInput(Product.TABLE_NAME)
+         .withRecordEntity(new Product().withName("Documentation toolkit").withSlug("toolkit")));
+      assertThat(first.getRecords().get(0).getErrors()).isEmpty();
+      Product stored = new Product(new QueryAction().execute(new QueryInput(Product.TABLE_NAME)).getRecords().get(0));
+      assertThat(stored.getSlug()).isEqualTo("toolkit");
+      assertThat(stored.getUnitPrice()).isNull();
+      InsertOutput duplicate = new InsertAction().execute(new InsertInput(Product.TABLE_NAME)
+         .withRecordEntity(new Product().withName("Other toolkit").withSlug("toolkit")));
+      assertThat(duplicate.getRecords().get(0).getErrors()).isNotEmpty();
+      InsertOutput optional = new InsertAction().execute(new InsertInput(Product.TABLE_NAME)
+         .withRecords(List.of(new Product().withName("No slug one").toQRecord(), new Product().withName("No slug two").toQRecord())));
+      assertThat(optional.getRecords()).allSatisfy(record -> assertThat(record.getErrors()).isEmpty());
+   }
+
+
 
    /*******************************************************************************
     ** Verify the table and PVS are registered.

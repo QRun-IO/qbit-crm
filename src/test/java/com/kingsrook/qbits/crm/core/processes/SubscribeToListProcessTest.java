@@ -1,6 +1,33 @@
+/*
+ * Copyright (c) 2021-2026 Kingsrook, LLC
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/*
+ * QQQ - Low-code Application Framework for Engineers.
+ * Copyright (C) 2021-2026.  Kingsrook, LLC
+ * 651 N Broad St Ste 205 # 6917 | Middletown DE 19709 | United States
+ * contact@kingsrook.com
+ * https://github.com/Kingsrook/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+
 /*******************************************************************************
  ** Unit tests for SubscribeToListProcess.
  *******************************************************************************/
+
 package com.kingsrook.qbits.crm.core.processes;
 
 
@@ -9,12 +36,11 @@ import com.kingsrook.qbits.crm.core.model.Contact;
 import com.kingsrook.qbits.crm.core.model.EmailList;
 import com.kingsrook.qbits.crm.core.model.EmailListMember;
 import com.kingsrook.qbits.crm.core.model.enums.CrmListMemberStatus;
-import com.kingsrook.qqq.backend.core.actions.processes.RunProcessAction;
 import com.kingsrook.qqq.backend.core.actions.tables.InsertAction;
 import com.kingsrook.qqq.backend.core.actions.tables.QueryAction;
 import com.kingsrook.qqq.backend.core.exceptions.QException;
-import com.kingsrook.qqq.backend.core.model.actions.processes.RunProcessInput;
-import com.kingsrook.qqq.backend.core.model.actions.processes.RunProcessOutput;
+import com.kingsrook.qqq.backend.core.model.actions.processes.RunBackendStepInput;
+import com.kingsrook.qqq.backend.core.model.actions.processes.RunBackendStepOutput;
 import com.kingsrook.qqq.backend.core.model.actions.tables.insert.InsertInput;
 import com.kingsrook.qqq.backend.core.model.actions.tables.insert.InsertOutput;
 import com.kingsrook.qqq.backend.core.model.actions.tables.query.QueryInput;
@@ -39,14 +65,14 @@ class SubscribeToListProcessTest extends BaseTest
    {
       Integer listId = insertEmailList("Newsletter");
 
-      RunProcessInput processInput = new RunProcessInput();
+      RunBackendStepInput processInput = new RunBackendStepInput();
       processInput.setProcessName(SubscribeToListProcess.NAME);
       processInput.addValue("email", "new@example.com");
       processInput.addValue("emailListId", listId);
       processInput.addValue("firstName", "Alice");
       processInput.addValue("subscriptionSource", "website");
 
-      RunProcessOutput processOutput = new RunProcessAction().execute(processInput);
+      RunBackendStepOutput processOutput = runBusinessStep(processInput);
 
       assertEquals("SUBSCRIBED", processOutput.getValues().get("action"));
 
@@ -89,12 +115,12 @@ class SubscribeToListProcessTest extends BaseTest
       ///////////////////////////////////////////
       // run subscribe process                 //
       ///////////////////////////////////////////
-      RunProcessInput processInput = new RunProcessInput();
+      RunBackendStepInput processInput = new RunBackendStepInput();
       processInput.setProcessName(SubscribeToListProcess.NAME);
       processInput.addValue("email", "unsub@example.com");
       processInput.addValue("emailListId", listId);
 
-      RunProcessOutput processOutput = new RunProcessAction().execute(processInput);
+      RunBackendStepOutput processOutput = runBusinessStep(processInput);
 
       assertEquals("RESUBSCRIBED", processOutput.getValues().get("action"));
 
@@ -133,12 +159,12 @@ class SubscribeToListProcessTest extends BaseTest
       ///////////////////////////////////////////
       // run subscribe process                 //
       ///////////////////////////////////////////
-      RunProcessInput processInput = new RunProcessInput();
+      RunBackendStepInput processInput = new RunBackendStepInput();
       processInput.setProcessName(SubscribeToListProcess.NAME);
       processInput.addValue("email", "active@example.com");
       processInput.addValue("emailListId", listId);
 
-      RunProcessOutput processOutput = new RunProcessAction().execute(processInput);
+      RunBackendStepOutput processOutput = runBusinessStep(processInput);
 
       assertEquals("NOOP", processOutput.getValues().get("action"));
 
@@ -175,12 +201,12 @@ class SubscribeToListProcessTest extends BaseTest
       ///////////////////////////////////////////
       // subscribe with the same email         //
       ///////////////////////////////////////////
-      RunProcessInput processInput = new RunProcessInput();
+      RunBackendStepInput processInput = new RunBackendStepInput();
       processInput.setProcessName(SubscribeToListProcess.NAME);
       processInput.addValue("email", "linked@example.com");
       processInput.addValue("emailListId", listId);
 
-      new RunProcessAction().execute(processInput);
+      runBusinessStep(processInput);
 
       ///////////////////////////////////////////
       // verify contactId is set               //
@@ -203,7 +229,7 @@ class SubscribeToListProcessTest extends BaseTest
          new InsertInput(EmailList.TABLE_NAME).withRecordEntity(
             new EmailList()
                .withName(name)
-               .withSlug(name.toLowerCase())
+               .withListKey(name.toLowerCase()).withSlug(name.toLowerCase())
                .withIsActive(true)
                .withIsPublic(true)
                .withSortOrder(1)));

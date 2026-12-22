@@ -1,6 +1,33 @@
+/*
+ * Copyright (c) 2021-2026 Kingsrook, LLC
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/*
+ * QQQ - Low-code Application Framework for Engineers.
+ * Copyright (C) 2021-2026.  Kingsrook, LLC
+ * 651 N Broad St Ste 205 # 6917 | Middletown DE 19709 | United States
+ * contact@kingsrook.com
+ * https://github.com/Kingsrook/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+
 /*******************************************************************************
  ** Unit tests for ReopenDealProcess.
  *******************************************************************************/
+
 package com.kingsrook.qbits.crm.deals.processes;
 
 
@@ -13,13 +40,12 @@ import com.kingsrook.qbits.crm.deals.model.Deal;
 import com.kingsrook.qbits.crm.deals.model.DealStageHistory;
 import com.kingsrook.qbits.crm.deals.model.Pipeline;
 import com.kingsrook.qbits.crm.deals.model.PipelineStage;
-import com.kingsrook.qqq.backend.core.actions.processes.RunProcessAction;
 import com.kingsrook.qqq.backend.core.actions.tables.GetAction;
 import com.kingsrook.qqq.backend.core.actions.tables.InsertAction;
 import com.kingsrook.qqq.backend.core.actions.tables.QueryAction;
 import com.kingsrook.qqq.backend.core.exceptions.QException;
 import com.kingsrook.qqq.backend.core.exceptions.QUserFacingException;
-import com.kingsrook.qqq.backend.core.model.actions.processes.RunProcessInput;
+import com.kingsrook.qqq.backend.core.model.actions.processes.RunBackendStepInput;
 import com.kingsrook.qqq.backend.core.model.actions.tables.insert.InsertInput;
 import com.kingsrook.qqq.backend.core.model.actions.tables.insert.InsertOutput;
 import com.kingsrook.qqq.backend.core.model.actions.tables.query.QCriteriaOperator;
@@ -65,12 +91,12 @@ class ReopenDealProcessTest extends BaseTest
       ///////////////////////////////////////////
       // reopen the deal to Negotiation        //
       ///////////////////////////////////////////
-      RunProcessInput processInput = new RunProcessInput();
+      RunBackendStepInput processInput = new RunBackendStepInput();
       processInput.setProcessName(ReopenDealProcess.NAME);
       processInput.addValue("dealId", dealId);
       processInput.addValue("targetStageId", activeStage);
 
-      new RunProcessAction().execute(processInput);
+      runBusinessStep(processInput);
 
       ///////////////////////////////////////////
       // verify deal was updated               //
@@ -133,13 +159,13 @@ class ReopenDealProcessTest extends BaseTest
                .withStageEnteredDate(Instant.now())));
       Integer dealId = dealInsert.getRecords().get(0).getValueInteger("id");
 
-      RunProcessInput processInput = new RunProcessInput();
+      RunBackendStepInput processInput = new RunBackendStepInput();
       processInput.setProcessName(ReopenDealProcess.NAME);
       processInput.addValue("dealId", dealId);
       processInput.addValue("targetStageId", otherStage);
 
       assertThrows(QUserFacingException.class, () ->
-         new RunProcessAction().execute(processInput));
+         runBusinessStep(processInput));
    }
 
 
@@ -156,13 +182,13 @@ class ReopenDealProcessTest extends BaseTest
 
       Integer dealId = insertClosedDeal("Closed Deal", pipelineId, wonStage, new BigDecimal("5000"), null);
 
-      RunProcessInput processInput = new RunProcessInput();
+      RunBackendStepInput processInput = new RunBackendStepInput();
       processInput.setProcessName(ReopenDealProcess.NAME);
       processInput.addValue("dealId", dealId);
       processInput.addValue("targetStageId", lostStage);
 
       assertThrows(QUserFacingException.class, () ->
-         new RunProcessAction().execute(processInput));
+         runBusinessStep(processInput));
    }
 
 

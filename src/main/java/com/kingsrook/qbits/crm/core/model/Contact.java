@@ -1,14 +1,42 @@
+/*
+ * Copyright (c) 2021-2026 Kingsrook, LLC
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/*
+ * QQQ - Low-code Application Framework for Engineers.
+ * Copyright (C) 2021-2026.  Kingsrook, LLC
+ * 651 N Broad St Ste 205 # 6917 | Middletown DE 19709 | United States
+ * contact@kingsrook.com
+ * https://github.com/Kingsrook/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+
 /*******************************************************************************
  ** QRecord Entity for Contact table
  *******************************************************************************/
+
 package com.kingsrook.qbits.crm.core.model;
 
 
 import java.time.Instant;
 import java.util.List;
-import com.kingsrook.qbits.crm.CrmQBitConfig;
 import com.kingsrook.qbits.crm.activities.model.Activity;
-import com.kingsrook.qbits.crm.deals.model.DealContact;
+import com.kingsrook.qbits.crm.deals.model.Deal;
+import com.kingsrook.qbits.crm.email.model.EmailMessage;
+import com.kingsrook.qbits.crm.email.model.SequenceEnrollment;
 import com.kingsrook.qqq.backend.core.exceptions.QException;
 import com.kingsrook.qqq.backend.core.model.data.QField;
 import com.kingsrook.qqq.backend.core.model.data.QRecord;
@@ -22,33 +50,39 @@ import com.kingsrook.qqq.backend.core.model.metadata.producers.annotations.Child
 import com.kingsrook.qqq.backend.core.model.metadata.producers.annotations.ChildRecordListWidget;
 import com.kingsrook.qqq.backend.core.model.metadata.producers.annotations.ChildTable;
 import com.kingsrook.qqq.backend.core.model.metadata.producers.annotations.QMetaDataProducingEntity;
-import com.kingsrook.qqq.backend.core.model.metadata.qbits.QBitProductionContext;
-import com.kingsrook.qqq.backend.core.model.metadata.security.RecordSecurityLock;
 import com.kingsrook.qqq.backend.core.model.metadata.tables.QFieldSection;
 import com.kingsrook.qqq.backend.core.model.metadata.tables.QTableMetaData;
 import com.kingsrook.qqq.backend.core.model.metadata.tables.SectionFactory;
 import com.kingsrook.qqq.backend.core.model.metadata.tables.Tier;
-import com.kingsrook.qqq.backend.core.utils.collections.MutableList;
 
 
 /*******************************************************************************
  ** QRecord Entity for Contact table -- the primary person record in the CRM.
- ** Contacts are linked to companies, activities, deals, and tags.
+ ** Contacts are linked to companies, activities and deals.
  *******************************************************************************/
 @QMetaDataProducingEntity(
    producePossibleValueSource = true,
    produceTableMetaData = true,
    tableMetaDataCustomizer = Contact.TableMetaDataCustomizer.class,
    childTables = {
+      @ChildTable(childTableEntityClass = Deal.class, joinFieldName = "primaryContactId",
+         childJoin = @ChildJoin(enabled = true),
+         childRecordListWidget = @ChildRecordListWidget(label = "Deals", enabled = true, maxRows = 25)),
+      @ChildTable(childTableEntityClass = EmailListMember.class, joinFieldName = "contactId",
+         childJoin = @ChildJoin(enabled = true),
+         childRecordListWidget = @ChildRecordListWidget(label = "List Memberships", enabled = true, maxRows = 25)),
+      @ChildTable(childTableEntityClass = SequenceEnrollment.class, joinFieldName = "contactId",
+         childJoin = @ChildJoin(enabled = true),
+         childRecordListWidget = @ChildRecordListWidget(label = "Enrollments", enabled = true, maxRows = 25)),
+      @ChildTable(childTableEntityClass = EmailMessage.class, joinFieldName = "contactId",
+         childJoin = @ChildJoin(enabled = true),
+         childRecordListWidget = @ChildRecordListWidget(label = "Email Messages", enabled = true, maxRows = 25)),
+      @ChildTable(childTableEntityClass = FormSubmission.class, joinFieldName = "contactId",
+         childJoin = @ChildJoin(enabled = true),
+         childRecordListWidget = @ChildRecordListWidget(label = "Web Leads", enabled = true, maxRows = 25)),
       @ChildTable(childTableEntityClass = Activity.class, joinFieldName = "contactId",
          childJoin = @ChildJoin(enabled = true),
          childRecordListWidget = @ChildRecordListWidget(label = "Activities", enabled = true, maxRows = 50)),
-      @ChildTable(childTableEntityClass = DealContact.class, joinFieldName = "contactId",
-         childJoin = @ChildJoin(enabled = true),
-         childRecordListWidget = @ChildRecordListWidget(label = "Deals", enabled = true, maxRows = 25)),
-      @ChildTable(childTableEntityClass = ContactTag.class, joinFieldName = "contactId",
-         childJoin = @ChildJoin(enabled = true),
-         childRecordListWidget = @ChildRecordListWidget(label = "Tags", enabled = true, maxRows = 50)),
       @ChildTable(childTableEntityClass = ConsentRecord.class, joinFieldName = "contactId",
          childJoin = @ChildJoin(enabled = true),
          childRecordListWidget = @ChildRecordListWidget(label = "Consent Records", enabled = true, maxRows = 25))
@@ -56,7 +90,7 @@ import com.kingsrook.qqq.backend.core.utils.collections.MutableList;
 )
 public class Contact extends QRecordEntity
 {
-   public static final String TABLE_NAME = "crmContact";
+   public static final String TABLE_NAME = "crm_contact";
 
 
 
@@ -72,49 +106,25 @@ public class Contact extends QRecordEntity
       @Override
       public QTableMetaData customizeMetaData(QInstance qInstance, QTableMetaData table) throws QException
       {
-         QFieldSection t1Section = SectionFactory.defaultT1("id", "firstName", "lastName", "email", "phone");
+         QFieldSection t1Section = SectionFactory.defaultT1("firstName", "lastName", "email", "phone");
 
          table
             .withIcon(new QIcon().withName("person"))
-            .withRecordLabelFormat("%s %s")
-            .withRecordLabelFields("firstName", "lastName")
+            .withRecordLabelFormat(null)
+            .withRecordLabelFields(List.of())
             .withSection(t1Section)
             .withSection(new QFieldSection("details", new QIcon().withName("info"), Tier.T2,
                List.of("companyId", "jobTitle", "department", "lifecycleStageId", "leadSourceId",
-                  "ownerUserId", "leadScore", "timezone", "preferredLanguage")))
-            .withSection(new QFieldSection("online", new QIcon().withName("language"), Tier.T2,
-               List.of("secondaryEmail", "mobilePhone", "website", "linkedinUrl")))
-            .withSection(new QFieldSection("address", new QIcon().withName("location_on"), Tier.T2,
-               List.of("addressLine1", "addressLine2", "city", "state", "postalCode", "country")))
-            .withSection(new QFieldSection("communication", new QIcon().withName("settings"), Tier.T2,
-               List.of("doNotEmail", "doNotCall", "unsubscribeDate")))
-            .withSection(SectionFactory.defaultT2("description"))
-            .withSection(SectionFactory.defaultT3("lastActivityDate", "lastContactedDate", "createDate", "modifyDate"));
+                  "ownerUserId", "leadScore", "timezone", "preferredLanguage", "description")))
+            .withSection(new QFieldSection("contactInformation", "Contact Information", new QIcon("contact_mail"), Tier.T2,
+               List.of("secondaryEmail", "mobilePhone", "website", "linkedinUrl", "addressLine1", "addressLine2", "city", "state", "postalCode", "country",
+                  "doNotEmail", "doNotCall", "unsubscribeDate")))
+            .withSection(new QFieldSection("attribution", new QIcon().withName("campaign"), Tier.T2,
+               List.of("firstTouchUtmSource", "firstTouchUtmMedium", "firstTouchUtmCampaign", "firstTouchUtmContent", "firstTouchUtmTerm", "firstTouchLandingPage", "firstTouchReferrer", "firstTouchDate", "lastTouchUtmSource", "lastTouchUtmMedium", "lastTouchUtmCampaign", "lastTouchUtmContent", "lastTouchUtmTerm", "lastTouchLandingPage", "lastTouchReferrer", "lastTouchDate")).withLabel("Attribution"))
+            .withSection(new QFieldSection("system", "System", new QIcon("settings"), Tier.T3,
+               List.of("id", "lastActivityDate", "lastContactedDate", "createDate", "modifyDate")));
 
-         ///////////////////////////////////////////////////////////////
-         // inject security fields and locks from CrmQBitConfig      //
-         ///////////////////////////////////////////////////////////////
-         CrmQBitConfig config = (CrmQBitConfig) QBitProductionContext.peekQBitConfig();
-         if(config != null)
-         {
-            if(config.getSecurityFields() != null)
-            {
-               t1Section.setFieldNames(new MutableList<>(t1Section.getFieldNames()));
-               for(QFieldMetaData fieldMetaData : config.getSecurityFields())
-               {
-                  table.addField(fieldMetaData.clone());
-                  t1Section.getFieldNames().add(fieldMetaData.getName());
-               }
-            }
 
-            if(config.getRecordSecurityLocks() != null)
-            {
-               for(RecordSecurityLock lock : config.getRecordSecurityLocks())
-               {
-                  table.withRecordSecurityLock(lock);
-               }
-            }
-         }
 
          return (table);
       }
@@ -122,19 +132,67 @@ public class Contact extends QRecordEntity
 
 
 
+   @QField(maxLength = 500, valueTooLongBehavior = ValueTooLongBehavior.ERROR)
+   private String firstTouchUtmSource;
+
+   @QField(maxLength = 500, valueTooLongBehavior = ValueTooLongBehavior.ERROR)
+   private String firstTouchUtmMedium;
+
+   @QField(maxLength = 500, valueTooLongBehavior = ValueTooLongBehavior.ERROR)
+   private String firstTouchUtmCampaign;
+
+   @QField(maxLength = 500, valueTooLongBehavior = ValueTooLongBehavior.ERROR)
+   private String firstTouchUtmContent;
+
+   @QField(maxLength = 500, valueTooLongBehavior = ValueTooLongBehavior.ERROR)
+   private String firstTouchUtmTerm;
+
+   @QField(maxLength = 1000, valueTooLongBehavior = ValueTooLongBehavior.ERROR)
+   private String firstTouchLandingPage;
+
+   @QField(maxLength = 1000, valueTooLongBehavior = ValueTooLongBehavior.ERROR)
+   private String firstTouchReferrer;
+
+   @QField()
+   private Instant firstTouchDate;
+
+   @QField(maxLength = 500, valueTooLongBehavior = ValueTooLongBehavior.ERROR)
+   private String lastTouchUtmSource;
+
+   @QField(maxLength = 500, valueTooLongBehavior = ValueTooLongBehavior.ERROR)
+   private String lastTouchUtmMedium;
+
+   @QField(maxLength = 500, valueTooLongBehavior = ValueTooLongBehavior.ERROR)
+   private String lastTouchUtmCampaign;
+
+   @QField(maxLength = 500, valueTooLongBehavior = ValueTooLongBehavior.ERROR)
+   private String lastTouchUtmContent;
+
+   @QField(maxLength = 500, valueTooLongBehavior = ValueTooLongBehavior.ERROR)
+   private String lastTouchUtmTerm;
+
+   @QField(maxLength = 1000, valueTooLongBehavior = ValueTooLongBehavior.ERROR)
+   private String lastTouchLandingPage;
+
+   @QField(maxLength = 1000, valueTooLongBehavior = ValueTooLongBehavior.ERROR)
+   private String lastTouchReferrer;
+
+   @QField()
+   private Instant lastTouchDate;
+
    @QField(isEditable = false, isPrimaryKey = true)
    private Integer id;
 
-   @QField(isRequired = true, maxLength = 100, valueTooLongBehavior = ValueTooLongBehavior.ERROR)
+   @QField(maxLength = 100, valueTooLongBehavior = ValueTooLongBehavior.ERROR)
    private String firstName;
 
-   @QField(isRequired = true, maxLength = 100, valueTooLongBehavior = ValueTooLongBehavior.ERROR)
+   @QField(maxLength = 100, valueTooLongBehavior = ValueTooLongBehavior.ERROR)
    private String lastName;
 
-   @QField(maxLength = 250, valueTooLongBehavior = ValueTooLongBehavior.ERROR)
+   @QField(maxLength = 320, valueTooLongBehavior = ValueTooLongBehavior.ERROR)
    private String email;
 
-   @QField(maxLength = 250, valueTooLongBehavior = ValueTooLongBehavior.ERROR)
+   @QField(maxLength = 320, valueTooLongBehavior = ValueTooLongBehavior.ERROR)
    private String secondaryEmail;
 
    @QField(maxLength = 50, valueTooLongBehavior = ValueTooLongBehavior.ERROR)
@@ -158,7 +216,7 @@ public class Contact extends QRecordEntity
    @QField(possibleValueSourceName = LeadSource.TABLE_NAME)
    private Integer leadSourceId;
 
-   @QField(isRequired = true)
+   @QField()
    private String ownerUserId;
 
    @QField(maxLength = 250, valueTooLongBehavior = ValueTooLongBehavior.ERROR)
@@ -1226,6 +1284,455 @@ public class Contact extends QRecordEntity
    public Contact withModifyDate(Instant modifyDate)
    {
       this.modifyDate = modifyDate;
+      return (this);
+   }
+
+
+
+   /*******************************************************************************
+    ** Getter for firstTouchUtmSource
+    *******************************************************************************/
+   public String getFirstTouchUtmSource()
+   {
+      return (this.firstTouchUtmSource);
+   }
+
+
+   /*******************************************************************************
+    ** Setter for firstTouchUtmSource
+    *******************************************************************************/
+   public void setFirstTouchUtmSource(String firstTouchUtmSource)
+   {
+      this.firstTouchUtmSource = firstTouchUtmSource;
+   }
+
+
+   /*******************************************************************************
+    ** Fluent setter for firstTouchUtmSource
+    *******************************************************************************/
+   public Contact withFirstTouchUtmSource(String firstTouchUtmSource)
+   {
+      this.firstTouchUtmSource = firstTouchUtmSource;
+      return (this);
+   }
+
+
+   /*******************************************************************************
+    ** Getter for firstTouchUtmMedium
+    *******************************************************************************/
+   public String getFirstTouchUtmMedium()
+   {
+      return (this.firstTouchUtmMedium);
+   }
+
+
+   /*******************************************************************************
+    ** Setter for firstTouchUtmMedium
+    *******************************************************************************/
+   public void setFirstTouchUtmMedium(String firstTouchUtmMedium)
+   {
+      this.firstTouchUtmMedium = firstTouchUtmMedium;
+   }
+
+
+   /*******************************************************************************
+    ** Fluent setter for firstTouchUtmMedium
+    *******************************************************************************/
+   public Contact withFirstTouchUtmMedium(String firstTouchUtmMedium)
+   {
+      this.firstTouchUtmMedium = firstTouchUtmMedium;
+      return (this);
+   }
+
+
+   /*******************************************************************************
+    ** Getter for firstTouchUtmCampaign
+    *******************************************************************************/
+   public String getFirstTouchUtmCampaign()
+   {
+      return (this.firstTouchUtmCampaign);
+   }
+
+
+   /*******************************************************************************
+    ** Setter for firstTouchUtmCampaign
+    *******************************************************************************/
+   public void setFirstTouchUtmCampaign(String firstTouchUtmCampaign)
+   {
+      this.firstTouchUtmCampaign = firstTouchUtmCampaign;
+   }
+
+
+   /*******************************************************************************
+    ** Fluent setter for firstTouchUtmCampaign
+    *******************************************************************************/
+   public Contact withFirstTouchUtmCampaign(String firstTouchUtmCampaign)
+   {
+      this.firstTouchUtmCampaign = firstTouchUtmCampaign;
+      return (this);
+   }
+
+
+   /*******************************************************************************
+    ** Getter for firstTouchUtmContent
+    *******************************************************************************/
+   public String getFirstTouchUtmContent()
+   {
+      return (this.firstTouchUtmContent);
+   }
+
+
+   /*******************************************************************************
+    ** Setter for firstTouchUtmContent
+    *******************************************************************************/
+   public void setFirstTouchUtmContent(String firstTouchUtmContent)
+   {
+      this.firstTouchUtmContent = firstTouchUtmContent;
+   }
+
+
+   /*******************************************************************************
+    ** Fluent setter for firstTouchUtmContent
+    *******************************************************************************/
+   public Contact withFirstTouchUtmContent(String firstTouchUtmContent)
+   {
+      this.firstTouchUtmContent = firstTouchUtmContent;
+      return (this);
+   }
+
+
+   /*******************************************************************************
+    ** Getter for firstTouchUtmTerm
+    *******************************************************************************/
+   public String getFirstTouchUtmTerm()
+   {
+      return (this.firstTouchUtmTerm);
+   }
+
+
+   /*******************************************************************************
+    ** Setter for firstTouchUtmTerm
+    *******************************************************************************/
+   public void setFirstTouchUtmTerm(String firstTouchUtmTerm)
+   {
+      this.firstTouchUtmTerm = firstTouchUtmTerm;
+   }
+
+
+   /*******************************************************************************
+    ** Fluent setter for firstTouchUtmTerm
+    *******************************************************************************/
+   public Contact withFirstTouchUtmTerm(String firstTouchUtmTerm)
+   {
+      this.firstTouchUtmTerm = firstTouchUtmTerm;
+      return (this);
+   }
+
+
+   /*******************************************************************************
+    ** Getter for firstTouchLandingPage
+    *******************************************************************************/
+   public String getFirstTouchLandingPage()
+   {
+      return (this.firstTouchLandingPage);
+   }
+
+
+   /*******************************************************************************
+    ** Setter for firstTouchLandingPage
+    *******************************************************************************/
+   public void setFirstTouchLandingPage(String firstTouchLandingPage)
+   {
+      this.firstTouchLandingPage = firstTouchLandingPage;
+   }
+
+
+   /*******************************************************************************
+    ** Fluent setter for firstTouchLandingPage
+    *******************************************************************************/
+   public Contact withFirstTouchLandingPage(String firstTouchLandingPage)
+   {
+      this.firstTouchLandingPage = firstTouchLandingPage;
+      return (this);
+   }
+
+
+   /*******************************************************************************
+    ** Getter for firstTouchReferrer
+    *******************************************************************************/
+   public String getFirstTouchReferrer()
+   {
+      return (this.firstTouchReferrer);
+   }
+
+
+   /*******************************************************************************
+    ** Setter for firstTouchReferrer
+    *******************************************************************************/
+   public void setFirstTouchReferrer(String firstTouchReferrer)
+   {
+      this.firstTouchReferrer = firstTouchReferrer;
+   }
+
+
+   /*******************************************************************************
+    ** Fluent setter for firstTouchReferrer
+    *******************************************************************************/
+   public Contact withFirstTouchReferrer(String firstTouchReferrer)
+   {
+      this.firstTouchReferrer = firstTouchReferrer;
+      return (this);
+   }
+
+
+   /*******************************************************************************
+    ** Getter for firstTouchDate
+    *******************************************************************************/
+   public Instant getFirstTouchDate()
+   {
+      return (this.firstTouchDate);
+   }
+
+
+   /*******************************************************************************
+    ** Setter for firstTouchDate
+    *******************************************************************************/
+   public void setFirstTouchDate(Instant firstTouchDate)
+   {
+      this.firstTouchDate = firstTouchDate;
+   }
+
+
+   /*******************************************************************************
+    ** Fluent setter for firstTouchDate
+    *******************************************************************************/
+   public Contact withFirstTouchDate(Instant firstTouchDate)
+   {
+      this.firstTouchDate = firstTouchDate;
+      return (this);
+   }
+
+
+   /*******************************************************************************
+    ** Getter for lastTouchUtmSource
+    *******************************************************************************/
+   public String getLastTouchUtmSource()
+   {
+      return (this.lastTouchUtmSource);
+   }
+
+
+   /*******************************************************************************
+    ** Setter for lastTouchUtmSource
+    *******************************************************************************/
+   public void setLastTouchUtmSource(String lastTouchUtmSource)
+   {
+      this.lastTouchUtmSource = lastTouchUtmSource;
+   }
+
+
+   /*******************************************************************************
+    ** Fluent setter for lastTouchUtmSource
+    *******************************************************************************/
+   public Contact withLastTouchUtmSource(String lastTouchUtmSource)
+   {
+      this.lastTouchUtmSource = lastTouchUtmSource;
+      return (this);
+   }
+
+
+   /*******************************************************************************
+    ** Getter for lastTouchUtmMedium
+    *******************************************************************************/
+   public String getLastTouchUtmMedium()
+   {
+      return (this.lastTouchUtmMedium);
+   }
+
+
+   /*******************************************************************************
+    ** Setter for lastTouchUtmMedium
+    *******************************************************************************/
+   public void setLastTouchUtmMedium(String lastTouchUtmMedium)
+   {
+      this.lastTouchUtmMedium = lastTouchUtmMedium;
+   }
+
+
+   /*******************************************************************************
+    ** Fluent setter for lastTouchUtmMedium
+    *******************************************************************************/
+   public Contact withLastTouchUtmMedium(String lastTouchUtmMedium)
+   {
+      this.lastTouchUtmMedium = lastTouchUtmMedium;
+      return (this);
+   }
+
+
+   /*******************************************************************************
+    ** Getter for lastTouchUtmCampaign
+    *******************************************************************************/
+   public String getLastTouchUtmCampaign()
+   {
+      return (this.lastTouchUtmCampaign);
+   }
+
+
+   /*******************************************************************************
+    ** Setter for lastTouchUtmCampaign
+    *******************************************************************************/
+   public void setLastTouchUtmCampaign(String lastTouchUtmCampaign)
+   {
+      this.lastTouchUtmCampaign = lastTouchUtmCampaign;
+   }
+
+
+   /*******************************************************************************
+    ** Fluent setter for lastTouchUtmCampaign
+    *******************************************************************************/
+   public Contact withLastTouchUtmCampaign(String lastTouchUtmCampaign)
+   {
+      this.lastTouchUtmCampaign = lastTouchUtmCampaign;
+      return (this);
+   }
+
+
+   /*******************************************************************************
+    ** Getter for lastTouchUtmContent
+    *******************************************************************************/
+   public String getLastTouchUtmContent()
+   {
+      return (this.lastTouchUtmContent);
+   }
+
+
+   /*******************************************************************************
+    ** Setter for lastTouchUtmContent
+    *******************************************************************************/
+   public void setLastTouchUtmContent(String lastTouchUtmContent)
+   {
+      this.lastTouchUtmContent = lastTouchUtmContent;
+   }
+
+
+   /*******************************************************************************
+    ** Fluent setter for lastTouchUtmContent
+    *******************************************************************************/
+   public Contact withLastTouchUtmContent(String lastTouchUtmContent)
+   {
+      this.lastTouchUtmContent = lastTouchUtmContent;
+      return (this);
+   }
+
+
+   /*******************************************************************************
+    ** Getter for lastTouchUtmTerm
+    *******************************************************************************/
+   public String getLastTouchUtmTerm()
+   {
+      return (this.lastTouchUtmTerm);
+   }
+
+
+   /*******************************************************************************
+    ** Setter for lastTouchUtmTerm
+    *******************************************************************************/
+   public void setLastTouchUtmTerm(String lastTouchUtmTerm)
+   {
+      this.lastTouchUtmTerm = lastTouchUtmTerm;
+   }
+
+
+   /*******************************************************************************
+    ** Fluent setter for lastTouchUtmTerm
+    *******************************************************************************/
+   public Contact withLastTouchUtmTerm(String lastTouchUtmTerm)
+   {
+      this.lastTouchUtmTerm = lastTouchUtmTerm;
+      return (this);
+   }
+
+
+   /*******************************************************************************
+    ** Getter for lastTouchLandingPage
+    *******************************************************************************/
+   public String getLastTouchLandingPage()
+   {
+      return (this.lastTouchLandingPage);
+   }
+
+
+   /*******************************************************************************
+    ** Setter for lastTouchLandingPage
+    *******************************************************************************/
+   public void setLastTouchLandingPage(String lastTouchLandingPage)
+   {
+      this.lastTouchLandingPage = lastTouchLandingPage;
+   }
+
+
+   /*******************************************************************************
+    ** Fluent setter for lastTouchLandingPage
+    *******************************************************************************/
+   public Contact withLastTouchLandingPage(String lastTouchLandingPage)
+   {
+      this.lastTouchLandingPage = lastTouchLandingPage;
+      return (this);
+   }
+
+
+   /*******************************************************************************
+    ** Getter for lastTouchReferrer
+    *******************************************************************************/
+   public String getLastTouchReferrer()
+   {
+      return (this.lastTouchReferrer);
+   }
+
+
+   /*******************************************************************************
+    ** Setter for lastTouchReferrer
+    *******************************************************************************/
+   public void setLastTouchReferrer(String lastTouchReferrer)
+   {
+      this.lastTouchReferrer = lastTouchReferrer;
+   }
+
+
+   /*******************************************************************************
+    ** Fluent setter for lastTouchReferrer
+    *******************************************************************************/
+   public Contact withLastTouchReferrer(String lastTouchReferrer)
+   {
+      this.lastTouchReferrer = lastTouchReferrer;
+      return (this);
+   }
+
+
+   /*******************************************************************************
+    ** Getter for lastTouchDate
+    *******************************************************************************/
+   public Instant getLastTouchDate()
+   {
+      return (this.lastTouchDate);
+   }
+
+
+   /*******************************************************************************
+    ** Setter for lastTouchDate
+    *******************************************************************************/
+   public void setLastTouchDate(Instant lastTouchDate)
+   {
+      this.lastTouchDate = lastTouchDate;
+   }
+
+
+   /*******************************************************************************
+    ** Fluent setter for lastTouchDate
+    *******************************************************************************/
+   public Contact withLastTouchDate(Instant lastTouchDate)
+   {
+      this.lastTouchDate = lastTouchDate;
       return (this);
    }
 

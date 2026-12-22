@@ -1,12 +1,43 @@
+/*
+ * Copyright (c) 2021-2026 Kingsrook, LLC
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/*
+ * QQQ - Low-code Application Framework for Engineers.
+ * Copyright (C) 2021-2026.  Kingsrook, LLC
+ * 651 N Broad St Ste 205 # 6917 | Middletown DE 19709 | United States
+ * contact@kingsrook.com
+ * https://github.com/Kingsrook/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+
 /*******************************************************************************
  ** QRecord Entity for EmailListMember table
  *******************************************************************************/
+
 package com.kingsrook.qbits.crm.core.model;
 
 
 import java.time.Instant;
 import com.kingsrook.qbits.crm.core.model.enums.CrmListMemberStatus;
+import com.kingsrook.qqq.backend.core.actions.ai.AiFieldMetaData;
 import com.kingsrook.qqq.backend.core.exceptions.QException;
+import com.kingsrook.qqq.backend.core.model.actions.tables.query.QCriteriaOperator;
+import com.kingsrook.qqq.backend.core.model.actions.tables.query.QFilterCriteria;
+import com.kingsrook.qqq.backend.core.model.actions.tables.query.QQueryFilter;
 import com.kingsrook.qqq.backend.core.model.data.QField;
 import com.kingsrook.qqq.backend.core.model.data.QRecord;
 import com.kingsrook.qqq.backend.core.model.data.QRecordEntity;
@@ -15,6 +46,7 @@ import com.kingsrook.qqq.backend.core.model.metadata.fields.ValueTooLongBehavior
 import com.kingsrook.qqq.backend.core.model.metadata.layout.QIcon;
 import com.kingsrook.qqq.backend.core.model.metadata.producers.MetaDataCustomizerInterface;
 import com.kingsrook.qqq.backend.core.model.metadata.producers.annotations.QMetaDataProducingEntity;
+import com.kingsrook.qqq.backend.core.model.metadata.security.DataClassification;
 import com.kingsrook.qqq.backend.core.model.metadata.tables.QTableMetaData;
 import com.kingsrook.qqq.backend.core.model.metadata.tables.SectionFactory;
 import com.kingsrook.qqq.backend.core.model.metadata.tables.UniqueKey;
@@ -30,7 +62,7 @@ import com.kingsrook.qqq.backend.core.model.metadata.tables.UniqueKey;
 )
 public class EmailListMember extends QRecordEntity
 {
-   public static final String TABLE_NAME = "crmEmailListMember";
+   public static final String TABLE_NAME = "crm_email_list_member";
 
 
 
@@ -52,14 +84,40 @@ public class EmailListMember extends QRecordEntity
             .withRecordLabelFields("emailListId", "email")
             .withUniqueKey(new UniqueKey("emailListId", "email"))
             .withSection(SectionFactory.defaultT1("id", "emailListId", "contactId", "email", "firstName", "status"))
-            .withSection(SectionFactory.defaultT2("subscribedDate", "unsubscribedDate", "subscriptionSource", "formSubmissionId"))
+            .withSection(SectionFactory.defaultT2("subscribedDate", "unsubscribedDate", "subscriptionSource", "formSubmissionId", "source", "consentText", "confirmationTokenHash", "confirmationSentDate", "confirmedDate"))
             .withSection(SectionFactory.defaultT3("createDate", "modifyDate"));
+
+         ////////////////////////////////////////////////////////////
+         // Only offer submissions linked to the selected contact. //
+         ////////////////////////////////////////////////////////////
+         table.getField("formSubmissionId").withPossibleValueSourceFilter(new QQueryFilter(
+            new QFilterCriteria("contactId", QCriteriaOperator.EQUALS, "${input.contactId}")));
+
+         table.getField("email").withSupplementalMetaData(new AiFieldMetaData().withClassification(DataClassification.PII));
+         table.getField("firstName").withSupplementalMetaData(new AiFieldMetaData().withClassification(DataClassification.PII));
+         table.getField("consentText").withSupplementalMetaData(new AiFieldMetaData().withClassification(DataClassification.PII));
+         table.getField("confirmationTokenHash").withSupplementalMetaData(new AiFieldMetaData().withClassification(DataClassification.PII));
 
          return (table);
       }
    }
 
 
+
+   @QField(maxLength = 64, valueTooLongBehavior = ValueTooLongBehavior.ERROR)
+   private String confirmationTokenHash;
+
+   @QField()
+   private Instant confirmationSentDate;
+
+   @QField()
+   private Instant confirmedDate;
+
+   @QField(maxLength = 250, valueTooLongBehavior = ValueTooLongBehavior.ERROR)
+   private String source;
+
+   @QField()
+   private String consentText;
 
    @QField(isEditable = false, isPrimaryKey = true)
    private Integer id;
@@ -70,7 +128,7 @@ public class EmailListMember extends QRecordEntity
    @QField(possibleValueSourceName = Contact.TABLE_NAME)
    private Integer contactId;
 
-   @QField(isRequired = true, maxLength = 250, valueTooLongBehavior = ValueTooLongBehavior.ERROR)
+   @QField(isRequired = true, maxLength = 320, valueTooLongBehavior = ValueTooLongBehavior.ERROR)
    private String email;
 
    @QField(maxLength = 100, valueTooLongBehavior = ValueTooLongBehavior.ERROR)
@@ -79,7 +137,7 @@ public class EmailListMember extends QRecordEntity
    @QField(isRequired = true, possibleValueSourceName = CrmListMemberStatus.NAME, defaultValue = "1")
    private Integer status;
 
-   @QField(isRequired = true)
+   @QField()
    private Instant subscribedDate;
 
    @QField()
@@ -485,6 +543,147 @@ public class EmailListMember extends QRecordEntity
    public EmailListMember withModifyDate(Instant modifyDate)
    {
       this.modifyDate = modifyDate;
+      return (this);
+   }
+
+
+
+   /*******************************************************************************
+    ** Getter for confirmationTokenHash
+    *******************************************************************************/
+   public String getConfirmationTokenHash()
+   {
+      return (this.confirmationTokenHash);
+   }
+
+
+   /*******************************************************************************
+    ** Setter for confirmationTokenHash
+    *******************************************************************************/
+   public void setConfirmationTokenHash(String confirmationTokenHash)
+   {
+      this.confirmationTokenHash = confirmationTokenHash;
+   }
+
+
+   /*******************************************************************************
+    ** Fluent setter for confirmationTokenHash
+    *******************************************************************************/
+   public EmailListMember withConfirmationTokenHash(String confirmationTokenHash)
+   {
+      this.confirmationTokenHash = confirmationTokenHash;
+      return (this);
+   }
+
+
+   /*******************************************************************************
+    ** Getter for confirmationSentDate
+    *******************************************************************************/
+   public Instant getConfirmationSentDate()
+   {
+      return (this.confirmationSentDate);
+   }
+
+
+   /*******************************************************************************
+    ** Setter for confirmationSentDate
+    *******************************************************************************/
+   public void setConfirmationSentDate(Instant confirmationSentDate)
+   {
+      this.confirmationSentDate = confirmationSentDate;
+   }
+
+
+   /*******************************************************************************
+    ** Fluent setter for confirmationSentDate
+    *******************************************************************************/
+   public EmailListMember withConfirmationSentDate(Instant confirmationSentDate)
+   {
+      this.confirmationSentDate = confirmationSentDate;
+      return (this);
+   }
+
+
+   /*******************************************************************************
+    ** Getter for confirmedDate
+    *******************************************************************************/
+   public Instant getConfirmedDate()
+   {
+      return (this.confirmedDate);
+   }
+
+
+   /*******************************************************************************
+    ** Setter for confirmedDate
+    *******************************************************************************/
+   public void setConfirmedDate(Instant confirmedDate)
+   {
+      this.confirmedDate = confirmedDate;
+   }
+
+
+   /*******************************************************************************
+    ** Fluent setter for confirmedDate
+    *******************************************************************************/
+   public EmailListMember withConfirmedDate(Instant confirmedDate)
+   {
+      this.confirmedDate = confirmedDate;
+      return (this);
+   }
+
+
+   /*******************************************************************************
+    ** Getter for source
+    *******************************************************************************/
+   public String getSource()
+   {
+      return (this.source);
+   }
+
+
+   /*******************************************************************************
+    ** Setter for source
+    *******************************************************************************/
+   public void setSource(String source)
+   {
+      this.source = source;
+   }
+
+
+   /*******************************************************************************
+    ** Fluent setter for source
+    *******************************************************************************/
+   public EmailListMember withSource(String source)
+   {
+      this.source = source;
+      return (this);
+   }
+
+
+   /*******************************************************************************
+    ** Getter for consentText
+    *******************************************************************************/
+   public String getConsentText()
+   {
+      return (this.consentText);
+   }
+
+
+   /*******************************************************************************
+    ** Setter for consentText
+    *******************************************************************************/
+   public void setConsentText(String consentText)
+   {
+      this.consentText = consentText;
+   }
+
+
+   /*******************************************************************************
+    ** Fluent setter for consentText
+    *******************************************************************************/
+   public EmailListMember withConsentText(String consentText)
+   {
+      this.consentText = consentText;
       return (this);
    }
 

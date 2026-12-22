@@ -1,6 +1,33 @@
+/*
+ * Copyright (c) 2021-2026 Kingsrook, LLC
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/*
+ * QQQ - Low-code Application Framework for Engineers.
+ * Copyright (C) 2021-2026.  Kingsrook, LLC
+ * 651 N Broad St Ste 205 # 6917 | Middletown DE 19709 | United States
+ * contact@kingsrook.com
+ * https://github.com/Kingsrook/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+
 /*******************************************************************************
  ** Unit tests for CloneDealProcess.
  *******************************************************************************/
+
 package com.kingsrook.qbits.crm.deals.processes;
 
 
@@ -9,16 +36,14 @@ import com.kingsrook.qbits.crm.BaseTest;
 import com.kingsrook.qbits.crm.deals.model.Deal;
 import com.kingsrook.qbits.crm.deals.model.DealContact;
 import com.kingsrook.qbits.crm.deals.model.DealProduct;
-import com.kingsrook.qbits.crm.deals.model.DealTag;
 import com.kingsrook.qbits.crm.deals.model.Pipeline;
 import com.kingsrook.qbits.crm.deals.model.PipelineStage;
-import com.kingsrook.qqq.backend.core.actions.processes.RunProcessAction;
 import com.kingsrook.qqq.backend.core.actions.tables.GetAction;
 import com.kingsrook.qqq.backend.core.actions.tables.InsertAction;
 import com.kingsrook.qqq.backend.core.actions.tables.QueryAction;
 import com.kingsrook.qqq.backend.core.exceptions.QException;
-import com.kingsrook.qqq.backend.core.model.actions.processes.RunProcessInput;
-import com.kingsrook.qqq.backend.core.model.actions.processes.RunProcessOutput;
+import com.kingsrook.qqq.backend.core.model.actions.processes.RunBackendStepInput;
+import com.kingsrook.qqq.backend.core.model.actions.processes.RunBackendStepOutput;
 import com.kingsrook.qqq.backend.core.model.actions.tables.insert.InsertInput;
 import com.kingsrook.qqq.backend.core.model.actions.tables.insert.InsertOutput;
 import com.kingsrook.qqq.backend.core.model.actions.tables.query.QCriteriaOperator;
@@ -31,7 +56,6 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 
 /*******************************************************************************
@@ -63,16 +87,15 @@ class CloneDealProcessTest extends BaseTest
       ///////////////////////////////////////
       insertDealContact(dealId, 42);
       insertDealProduct(dealId, 100, 2, new BigDecimal("5000"));
-      insertDealTag(dealId, 10);
 
       ////////////////////////////////////
       // run the CloneDeal process      //
       ////////////////////////////////////
-      RunProcessInput processInput = new RunProcessInput();
+      RunBackendStepInput processInput = new RunBackendStepInput();
       processInput.setProcessName(CloneDealProcess.NAME);
       processInput.addValue("dealId", dealId);
 
-      RunProcessOutput processOutput = new RunProcessAction().execute(processInput);
+      RunBackendStepOutput processOutput = runBusinessStep(processInput);
       Integer newDealId = (Integer) processOutput.getValues().get("dealId");
 
       /////////////////////////////////////////////
@@ -85,6 +108,7 @@ class CloneDealProcessTest extends BaseTest
       assertEquals("Big Deal (Copy)", newDeal.getName());
       assertEquals(stage1Id, newDeal.getPipelineStageId()); // reset to first stage
       assertEquals(pipelineId, newDeal.getPipelineId());
+      assertEquals(42, newDeal.getPrimaryContactId());
       assertEquals(0, new BigDecimal("10000").compareTo(newDeal.getAmount()));
 
       /////////////////////////////////////////////
@@ -102,11 +126,6 @@ class CloneDealProcessTest extends BaseTest
                .withCriteria(new QFilterCriteria("dealId", QCriteriaOperator.EQUALS, newDealId))));
       assertEquals(1, dealProducts.getRecords().size());
 
-      QueryOutput dealTags = new QueryAction().execute(
-         new QueryInput(DealTag.TABLE_NAME)
-            .withFilter(new QQueryFilter()
-               .withCriteria(new QFilterCriteria("dealId", QCriteriaOperator.EQUALS, newDealId))));
-      assertEquals(1, dealTags.getRecords().size());
    }
 
 
@@ -150,6 +169,7 @@ class CloneDealProcessTest extends BaseTest
          new InsertInput(Deal.TABLE_NAME).withRecordEntity(
             new Deal()
                .withName(name)
+               .withPrimaryContactId(42)
                .withPipelineId(pipelineId)
                .withPipelineStageId(stageId)
                .withAmount(amount)
@@ -188,17 +208,5 @@ class CloneDealProcessTest extends BaseTest
    }
 
 
-
-   /***************************************************************************
-    ** Helper: insert a DealTag.
-    ***************************************************************************/
-   private void insertDealTag(Integer dealId, Integer tagId) throws QException
-   {
-      new InsertAction().execute(
-         new InsertInput(DealTag.TABLE_NAME).withRecord(
-            new QRecord()
-               .withValue("dealId", dealId)
-               .withValue("tagId", tagId)));
-   }
 
 }

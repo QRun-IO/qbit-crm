@@ -1,6 +1,33 @@
+/*
+ * Copyright (c) 2021-2026 Kingsrook, LLC
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/*
+ * QQQ - Low-code Application Framework for Engineers.
+ * Copyright (C) 2021-2026.  Kingsrook, LLC
+ * 651 N Broad St Ste 205 # 6917 | Middletown DE 19709 | United States
+ * contact@kingsrook.com
+ * https://github.com/Kingsrook/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+
 /*******************************************************************************
  ** Coverage tests for FormSubmission entity -- exercises every getter/setter/withX.
  *******************************************************************************/
+
 package com.kingsrook.qbits.crm.core.model;
 
 
@@ -26,7 +53,7 @@ class FormSubmissionCoverageTest extends BaseTest
 
       FormSubmission form = new FormSubmission()
          .withId(1)
-         .withFormType(1)
+         .withFormKey("test-form").withFormType(1)
          .withEmail("lead@example.com")
          .withFirstName("Lead")
          .withLastName("User")
@@ -44,8 +71,6 @@ class FormSubmissionCoverageTest extends BaseTest
          .withConversionStatus(2)
          .withConvertedDate(now)
          .withConvertedByUserId("user-001")
-         .withIpAddress("192.168.1.1")
-         .withUserAgent("Mozilla/5.0")
          .withMetadata("{\"key\":\"value\"}")
          .withCreateDate(now)
          .withModifyDate(now);
@@ -69,8 +94,6 @@ class FormSubmissionCoverageTest extends BaseTest
       assertThat(form.getConversionStatus()).isEqualTo(2);
       assertThat(form.getConvertedDate()).isEqualTo(now);
       assertThat(form.getConvertedByUserId()).isEqualTo("user-001");
-      assertThat(form.getIpAddress()).isEqualTo("192.168.1.1");
-      assertThat(form.getUserAgent()).isEqualTo("Mozilla/5.0");
       assertThat(form.getMetadata()).isEqualTo("{\"key\":\"value\"}");
       assertThat(form.getCreateDate()).isEqualTo(now);
       assertThat(form.getModifyDate()).isEqualTo(now);
@@ -106,8 +129,6 @@ class FormSubmissionCoverageTest extends BaseTest
       form.setConversionStatus(3);
       form.setConvertedDate(now);
       form.setConvertedByUserId("user-002");
-      form.setIpAddress("10.0.0.1");
-      form.setUserAgent("Chrome/99");
       form.setMetadata("{\"foo\":\"bar\"}");
       form.setCreateDate(now);
       form.setModifyDate(now);
@@ -131,8 +152,6 @@ class FormSubmissionCoverageTest extends BaseTest
       assertThat(form.getConversionStatus()).isEqualTo(3);
       assertThat(form.getConvertedDate()).isEqualTo(now);
       assertThat(form.getConvertedByUserId()).isEqualTo("user-002");
-      assertThat(form.getIpAddress()).isEqualTo("10.0.0.1");
-      assertThat(form.getUserAgent()).isEqualTo("Chrome/99");
       assertThat(form.getMetadata()).isEqualTo("{\"foo\":\"bar\"}");
       assertThat(form.getCreateDate()).isEqualTo(now);
       assertThat(form.getModifyDate()).isEqualTo(now);

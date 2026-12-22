@@ -1,6 +1,33 @@
+/*
+ * Copyright (c) 2021-2026 Kingsrook, LLC
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/*
+ * QQQ - Low-code Application Framework for Engineers.
+ * Copyright (C) 2021-2026.  Kingsrook, LLC
+ * 651 N Broad St Ste 205 # 6917 | Middletown DE 19709 | United States
+ * contact@kingsrook.com
+ * https://github.com/Kingsrook/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+
 /*******************************************************************************
  ** Unit tests for ManageContactOnDealProcess.
  *******************************************************************************/
+
 package com.kingsrook.qbits.crm.deals.processes;
 
 
@@ -12,12 +39,12 @@ import com.kingsrook.qbits.crm.deals.model.Deal;
 import com.kingsrook.qbits.crm.deals.model.DealContact;
 import com.kingsrook.qbits.crm.deals.model.Pipeline;
 import com.kingsrook.qbits.crm.deals.model.PipelineStage;
-import com.kingsrook.qqq.backend.core.actions.processes.RunProcessAction;
+import com.kingsrook.qqq.backend.core.actions.tables.GetAction;
 import com.kingsrook.qqq.backend.core.actions.tables.InsertAction;
 import com.kingsrook.qqq.backend.core.actions.tables.QueryAction;
 import com.kingsrook.qqq.backend.core.exceptions.QException;
 import com.kingsrook.qqq.backend.core.exceptions.QUserFacingException;
-import com.kingsrook.qqq.backend.core.model.actions.processes.RunProcessInput;
+import com.kingsrook.qqq.backend.core.model.actions.processes.RunBackendStepInput;
 import com.kingsrook.qqq.backend.core.model.actions.tables.insert.InsertInput;
 import com.kingsrook.qqq.backend.core.model.actions.tables.insert.InsertOutput;
 import com.kingsrook.qqq.backend.core.model.actions.tables.query.QCriteriaOperator;
@@ -28,8 +55,8 @@ import com.kingsrook.qqq.backend.core.model.actions.tables.query.QueryOutput;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 
 /*******************************************************************************
@@ -48,14 +75,14 @@ class ManageContactOnDealProcessTest extends BaseTest
       Integer dealId    = setupDeal();
       Integer contactId = insertContact("Alice", "Test");
 
-      RunProcessInput processInput = new RunProcessInput();
+      RunBackendStepInput processInput = new RunBackendStepInput();
       processInput.setProcessName(ManageContactOnDealProcess.NAME);
       processInput.addValue("dealId", dealId);
       processInput.addValue("contactId", contactId);
       processInput.addValue("action", "ADD");
       processInput.addValue("isPrimary", false);
 
-      new RunProcessAction().execute(processInput);
+      runBusinessStep(processInput);
 
       ///////////////////////////////////////////
       // verify DealContact junction created   //
@@ -122,6 +149,9 @@ class ManageContactOnDealProcessTest extends BaseTest
 
       assertEquals(1, primaryCount, "Only one contact should be primary");
       assertEquals(contact3Id, primaryContactId, "Third contact should be the primary");
+      assertEquals(contact3Id, GetAction.execute(Deal.TABLE_NAME, dealId).getValueInteger("primaryContactId"));
+      runManageContact(dealId, contact3Id, "REMOVE", null);
+      assertNull(GetAction.execute(Deal.TABLE_NAME, dealId).getValueInteger("primaryContactId"));
    }
 
 
@@ -156,14 +186,14 @@ class ManageContactOnDealProcessTest extends BaseTest
       Integer dealId    = setupDeal();
       Integer contactId = insertContact("Not", "Linked");
 
-      RunProcessInput processInput = new RunProcessInput();
+      RunBackendStepInput processInput = new RunBackendStepInput();
       processInput.setProcessName(ManageContactOnDealProcess.NAME);
       processInput.addValue("dealId", dealId);
       processInput.addValue("contactId", contactId);
       processInput.addValue("action", "REMOVE");
 
       assertThrows(QUserFacingException.class, () ->
-         new RunProcessAction().execute(processInput));
+         runBusinessStep(processInput));
    }
 
 
@@ -173,7 +203,7 @@ class ManageContactOnDealProcessTest extends BaseTest
     ***************************************************************************/
    private void runManageContact(Integer dealId, Integer contactId, String action, Boolean isPrimary) throws QException
    {
-      RunProcessInput processInput = new RunProcessInput();
+      RunBackendStepInput processInput = new RunBackendStepInput();
       processInput.setProcessName(ManageContactOnDealProcess.NAME);
       processInput.addValue("dealId", dealId);
       processInput.addValue("contactId", contactId);
@@ -183,7 +213,7 @@ class ManageContactOnDealProcessTest extends BaseTest
          processInput.addValue("isPrimary", isPrimary);
       }
 
-      new RunProcessAction().execute(processInput);
+      runBusinessStep(processInput);
    }
 
 

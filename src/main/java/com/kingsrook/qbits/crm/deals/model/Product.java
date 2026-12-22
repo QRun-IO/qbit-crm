@@ -1,6 +1,33 @@
+/*
+ * Copyright (c) 2021-2026 Kingsrook, LLC
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/*
+ * QQQ - Low-code Application Framework for Engineers.
+ * Copyright (C) 2021-2026.  Kingsrook, LLC
+ * 651 N Broad St Ste 205 # 6917 | Middletown DE 19709 | United States
+ * contact@kingsrook.com
+ * https://github.com/Kingsrook/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+
 /*******************************************************************************
  ** QRecord Entity for the crm_product table.
  *******************************************************************************/
+
 package com.kingsrook.qbits.crm.deals.model;
 
 
@@ -44,7 +71,7 @@ import com.kingsrook.qqq.backend.core.model.statusmessages.BadInputStatusMessage
 )
 public class Product extends QRecordEntity
 {
-   public static final String TABLE_NAME = "crmProduct";
+   public static final String TABLE_NAME = "crm_product";
 
 
 
@@ -65,7 +92,8 @@ public class Product extends QRecordEntity
             .withRecordLabelFormat("%s")
             .withRecordLabelFields("name")
             .withUniqueKey(new UniqueKey("sku"))
-            .withSection(SectionFactory.defaultT1("id", "name", "sku", "isActive"))
+            .withUniqueKey(new UniqueKey("slug"))
+            .withSection(SectionFactory.defaultT1("id", "name", "slug", "sku", "isActive"))
             .withSection(new QFieldSection("pricing", new QIcon("payments"), Tier.T2,
                List.of("unitPrice", "currencyCode")))
             .withSection(SectionFactory.defaultT2("description"))
@@ -123,10 +151,13 @@ public class Product extends QRecordEntity
    @QField(maxLength = 100, valueTooLongBehavior = ValueTooLongBehavior.ERROR)
    private String sku;
 
+   @QField(maxLength = 64, valueTooLongBehavior = ValueTooLongBehavior.ERROR)
+   private String slug;
+
    @QField()
    private String description;
 
-   @QField(isRequired = true)
+   @QField()
    private BigDecimal unitPrice;
 
    @QField(maxLength = 3, valueTooLongBehavior = ValueTooLongBehavior.ERROR, defaultValue = "USD")
@@ -158,6 +189,37 @@ public class Product extends QRecordEntity
    public Product(QRecord record)
    {
       populateFromQRecord(record);
+   }
+
+
+
+   /*******************************************************************************
+    ** Optional stable catalog slug for cross-module references.
+    *******************************************************************************/
+   public String getSlug()
+   {
+      return (slug);
+   }
+
+
+
+   /*******************************************************************************
+    ** Set the catalog slug.
+    *******************************************************************************/
+   public void setSlug(String slug)
+   {
+      this.slug = slug;
+   }
+
+
+
+   /*******************************************************************************
+    ** Set the catalog slug fluently.
+    *******************************************************************************/
+   public Product withSlug(String slug)
+   {
+      setSlug(slug);
+      return (this);
    }
 
 

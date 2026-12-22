@@ -1,36 +1,81 @@
+/*
+ * Copyright (c) 2021-2026 Kingsrook, LLC
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/*
+ * QQQ - Low-code Application Framework for Engineers.
+ * Copyright (C) 2021-2026.  Kingsrook, LLC
+ * 651 N Broad St Ste 205 # 6917 | Middletown DE 19709 | United States
+ * contact@kingsrook.com
+ * https://github.com/Kingsrook/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+
 /*******************************************************************************
  ** Configuration for the CRM QBit.
  *******************************************************************************/
+
 package com.kingsrook.qbits.crm;
 
 
-import java.util.ArrayList;
 import java.util.List;
-import com.kingsrook.qqq.backend.core.model.metadata.fields.QFieldMetaData;
-import com.kingsrook.qqq.backend.core.model.metadata.qbits.QBitConfig;
-import com.kingsrook.qqq.backend.core.model.metadata.security.RecordSecurityLock;
-import com.kingsrook.qqq.backend.core.model.metadata.tables.QTableMetaData;
 import com.kingsrook.qqq.backend.core.model.metadata.producers.MetaDataCustomizerInterface;
+import com.kingsrook.qqq.backend.core.model.metadata.qbits.QBitConfig;
+import com.kingsrook.qqq.backend.core.model.metadata.tables.QTableMetaData;
 import com.kingsrook.qqq.backend.core.utils.StringUtils;
 
 
 /*******************************************************************************
  ** QBitConfig for the CRM QBit. Holds backend name, security configuration,
- ** table metadata customizer, and companion QBit namespace references.
+ ** table metadata customizer and backend column naming.
  *******************************************************************************/
 public class CrmQBitConfig implements QBitConfig
 {
    public static final CrmQBitConfig DEFAULT_CONFIG = new CrmQBitConfig();
 
-   private String                                      defaultBackendNameForTables;
-   private String                                      tableNamePrefix;
-   private MetaDataCustomizerInterface<QTableMetaData>  tableMetaDataCustomizer;
-   private List<QFieldMetaData>                         securityFields;
-   private List<RecordSecurityLock>                     recordSecurityLocks;
+   private boolean sharedEmailTemplates;
+   private String productPermissionBase = "crm.manage";
+   private String tenantSecurityKeyType;
+   private String tenantAllAccessKeyName;
+   private String apiName;
+   private String apiVersion;
+   private String esbDestinationName;
 
-   private String quickSearchQBitNamespace;
-   private String webhooksQBitNamespace;
-   private String workflowsQBitNamespace;
+   private String schedulerName;
+   private Boolean schedulesEnabled = true;
+
+   private String messagingProviderName;
+
+   private String publicBaseUrl;
+
+   private String tokenSecret;
+
+   private String  emailBrandName;
+   private String  fromAddress;
+   private String  replyToAddress;
+   private String  confirmUrlTemplate;
+   private String  unsubscribeUrlTemplate;
+   private boolean sendWelcomeEmail;
+   private String  welcomeEmailSubject;
+   private String  welcomeEmailBodyMarkdown;
+
+   private String                                      defaultBackendNameForTables;
+   private Boolean                                     inferBackendNames = true;
+   private Boolean                                     appEnabled = true;
+   private MetaDataCustomizerInterface<QTableMetaData>  tableMetaDataCustomizer;
 
 
 
@@ -40,8 +85,41 @@ public class CrmQBitConfig implements QBitConfig
    @Override
    public void validate(com.kingsrook.qqq.backend.core.model.metadata.QInstance qInstance, List<String> errors)
    {
+      assertCondition(StringUtils.hasContent(productPermissionBase), "CrmQBitConfig.productPermissionBase is required", errors);
       assertCondition(StringUtils.hasContent(defaultBackendNameForTables),
          "CrmQBitConfig.defaultBackendNameForTables is required", errors);
+   }
+
+
+
+   /*******************************************************************************
+    ** Catalog permission base. Defaults to crm.manage for existing hosts.
+    ** Shared-catalog hosts may use crm.product after migrating role grants.
+    *******************************************************************************/
+   public String getProductPermissionBase()
+   {
+      return (productPermissionBase);
+   }
+
+
+
+   /*******************************************************************************
+    ** Set the catalog's native read/write permission base.
+    *******************************************************************************/
+   public void setProductPermissionBase(String productPermissionBase)
+   {
+      this.productPermissionBase = productPermissionBase;
+   }
+
+
+
+   /*******************************************************************************
+    ** Set the catalog's native read/write permission base fluently.
+    *******************************************************************************/
+   public CrmQBitConfig withProductPermissionBase(String productPermissionBase)
+   {
+      setProductPermissionBase(productPermissionBase);
+      return (this);
    }
 
 
@@ -111,127 +189,397 @@ public class CrmQBitConfig implements QBitConfig
 
 
    /*******************************************************************************
-    ** Getter for tableNamePrefix
+    ** Whether to infer snake_case database column names.
     *******************************************************************************/
-   public String getTableNamePrefix()
+   public Boolean getInferBackendNames()
    {
-      return (this.tableNamePrefix);
+      return (this.inferBackendNames);
    }
 
 
 
    /*******************************************************************************
-    ** Fluent setter for tableNamePrefix
+    ** Configure automatic database column naming.
     *******************************************************************************/
-   public CrmQBitConfig withTableNamePrefix(String tableNamePrefix)
+   public CrmQBitConfig withInferBackendNames(Boolean inferBackendNames)
    {
-      this.tableNamePrefix = tableNamePrefix;
+      this.inferBackendNames = inferBackendNames;
       return (this);
    }
 
 
-
    /*******************************************************************************
-    ** Getter for securityFields
+    ** Whether to publish the standalone CRM app.
     *******************************************************************************/
-   public List<QFieldMetaData> getSecurityFields()
+   public Boolean getAppEnabled()
    {
-      return (this.securityFields);
+      return (appEnabled);
    }
 
 
-
    /*******************************************************************************
-    ** Fluent setter for securityFields
+    ** Allow a host to put CRM tables in its own app.
     *******************************************************************************/
-   public CrmQBitConfig withSecurityFields(List<QFieldMetaData> securityFields)
+   public CrmQBitConfig withAppEnabled(Boolean appEnabled)
    {
-      this.securityFields = securityFields;
+      this.appEnabled = appEnabled;
       return (this);
    }
 
 
-
    /*******************************************************************************
-    ** Getter for recordSecurityLocks
+    ** Getter for tokenSecret
     *******************************************************************************/
-   public List<RecordSecurityLock> getRecordSecurityLocks()
+   public String getTokenSecret()
    {
-      return (this.recordSecurityLocks);
+      return (tokenSecret);
    }
 
 
-
    /*******************************************************************************
-    ** Fluent setter for recordSecurityLocks
+    ** Configure tokenSecret
     *******************************************************************************/
-   public CrmQBitConfig withRecordSecurityLocks(List<RecordSecurityLock> recordSecurityLocks)
+   public CrmQBitConfig withTokenSecret(String tokenSecret)
    {
-      this.recordSecurityLocks = recordSecurityLocks;
+      this.tokenSecret = tokenSecret;
       return (this);
    }
 
 
-
    /*******************************************************************************
-    ** Getter for quickSearchQBitNamespace
+    ** Getter for publicBaseUrl
     *******************************************************************************/
-   public String getQuickSearchQBitNamespace()
+   public String getPublicBaseUrl()
    {
-      return (this.quickSearchQBitNamespace);
+      return (publicBaseUrl);
    }
 
 
-
    /*******************************************************************************
-    ** Fluent setter for quickSearchQBitNamespace
+    ** Configure publicBaseUrl
     *******************************************************************************/
-   public CrmQBitConfig withQuickSearchQBitNamespace(String quickSearchQBitNamespace)
+   public CrmQBitConfig withPublicBaseUrl(String publicBaseUrl)
    {
-      this.quickSearchQBitNamespace = quickSearchQBitNamespace;
+      this.publicBaseUrl = publicBaseUrl;
       return (this);
    }
 
 
-
    /*******************************************************************************
-    ** Getter for webhooksQBitNamespace
+    ** Getter for messagingProviderName
     *******************************************************************************/
-   public String getWebhooksQBitNamespace()
+   public String getMessagingProviderName()
    {
-      return (this.webhooksQBitNamespace);
+      return (messagingProviderName);
    }
 
 
+   /*******************************************************************************
+    ** Configure messagingProviderName
+    *******************************************************************************/
+   public CrmQBitConfig withMessagingProviderName(String messagingProviderName)
+   {
+      this.messagingProviderName = messagingProviderName;
+      return (this);
+   }
 
    /*******************************************************************************
-    ** Fluent setter for webhooksQBitNamespace
+    ** Scheduler configuration: schedulerName.
     *******************************************************************************/
-   public CrmQBitConfig withWebhooksQBitNamespace(String webhooksQBitNamespace)
+   public String getSchedulerName()
    {
-      this.webhooksQBitNamespace = webhooksQBitNamespace;
+      return (schedulerName);
+   }
+
+   /*******************************************************************************
+    ** Configure schedulerName.
+    *******************************************************************************/
+   public CrmQBitConfig withSchedulerName(String schedulerName)
+   {
+      this.schedulerName = schedulerName;
+      return (this);
+   }
+
+   /*******************************************************************************
+    ** Scheduler configuration: schedulesEnabled.
+    *******************************************************************************/
+   public Boolean getSchedulesEnabled()
+   {
+      return (schedulesEnabled);
+   }
+
+   /*******************************************************************************
+    ** Configure schedulesEnabled.
+    *******************************************************************************/
+   public CrmQBitConfig withSchedulesEnabled(Boolean schedulesEnabled)
+   {
+      this.schedulesEnabled = schedulesEnabled;
+      return (this);
+   }
+
+   /*******************************************************************************
+    ** Getter for tenantSecurityKeyType.
+    *******************************************************************************/
+   public String getTenantSecurityKeyType()
+   {
+      return (tenantSecurityKeyType);
+   }
+
+
+   /*******************************************************************************
+    ** Configure tenantSecurityKeyType; null disables the optional integration.
+    *******************************************************************************/
+   public CrmQBitConfig withTenantSecurityKeyType(String tenantSecurityKeyType)
+   {
+      this.tenantSecurityKeyType = tenantSecurityKeyType;
       return (this);
    }
 
 
-
    /*******************************************************************************
-    ** Getter for workflowsQBitNamespace
+    ** Getter for tenantAllAccessKeyName.
     *******************************************************************************/
-   public String getWorkflowsQBitNamespace()
+   public String getTenantAllAccessKeyName()
    {
-      return (this.workflowsQBitNamespace);
+      return (tenantAllAccessKeyName);
    }
 
 
-
    /*******************************************************************************
-    ** Fluent setter for workflowsQBitNamespace
+    ** Configure tenantAllAccessKeyName; null disables the optional integration.
     *******************************************************************************/
-   public CrmQBitConfig withWorkflowsQBitNamespace(String workflowsQBitNamespace)
+   public CrmQBitConfig withTenantAllAccessKeyName(String tenantAllAccessKeyName)
    {
-      this.workflowsQBitNamespace = workflowsQBitNamespace;
+      this.tenantAllAccessKeyName = tenantAllAccessKeyName;
       return (this);
    }
+
+
+   /*******************************************************************************
+    ** Getter for apiName.
+    *******************************************************************************/
+   public String getApiName()
+   {
+      return (apiName);
+   }
+
+
+   /*******************************************************************************
+    ** Configure apiName; null disables the optional integration.
+    *******************************************************************************/
+   public CrmQBitConfig withApiName(String apiName)
+   {
+      this.apiName = apiName;
+      return (this);
+   }
+
+
+   /*******************************************************************************
+    ** Getter for apiVersion.
+    *******************************************************************************/
+   public String getApiVersion()
+   {
+      return (apiVersion);
+   }
+
+
+   /*******************************************************************************
+    ** Configure apiVersion; null disables the optional integration.
+    *******************************************************************************/
+   public CrmQBitConfig withApiVersion(String apiVersion)
+   {
+      this.apiVersion = apiVersion;
+      return (this);
+   }
+
+
+   /*******************************************************************************
+    ** Getter for esbDestinationName.
+    *******************************************************************************/
+   public String getEsbDestinationName()
+   {
+      return (esbDestinationName);
+   }
+
+
+   /*******************************************************************************
+    ** Configure esbDestinationName; null disables the optional integration.
+    *******************************************************************************/
+   public CrmQBitConfig withEsbDestinationName(String esbDestinationName)
+   {
+      this.esbDestinationName = esbDestinationName;
+      return (this);
+   }
+
+
+   /*******************************************************************************
+    ** Opt-in only after the host has migrated legacy template references.
+    *******************************************************************************/
+   public boolean getSharedEmailTemplates()
+   {
+      return (sharedEmailTemplates);
+   }
+
+   /*******************************************************************************
+    ** Other hosts keep the legacy optional-email and tenant behavior by default.
+    *******************************************************************************/
+   public CrmQBitConfig withSharedEmailTemplates(boolean sharedEmailTemplates)
+   {
+      this.sharedEmailTemplates = sharedEmailTemplates;
+      return (this);
+   }
+
+
+   /*******************************************************************************
+    ** Optional email brand name passed to qbit-email for list/intake emails.
+    *******************************************************************************/
+   public String getEmailBrandName()
+   {
+      return (emailBrandName);
+   }
+
+
+   /*******************************************************************************
+    ** Configure emailBrandName; null lets qbit-email resolve the app/default brand.
+    *******************************************************************************/
+   public CrmQBitConfig withEmailBrandName(String emailBrandName)
+   {
+      this.emailBrandName = emailBrandName;
+      return (this);
+   }
+
+
+   /*******************************************************************************
+    ** Optional From address passed to qbit-email for list/intake emails.
+    *******************************************************************************/
+   public String getFromAddress()
+   {
+      return (fromAddress);
+   }
+
+
+   /*******************************************************************************
+    ** Configure fromAddress for CRM intake emails.
+    *******************************************************************************/
+   public CrmQBitConfig withFromAddress(String fromAddress)
+   {
+      this.fromAddress = fromAddress;
+      return (this);
+   }
+
+
+   /*******************************************************************************
+    ** Optional Reply-To address passed to qbit-email for list/intake emails.
+    *******************************************************************************/
+   public String getReplyToAddress()
+   {
+      return (replyToAddress);
+   }
+
+
+   /*******************************************************************************
+    ** Configure replyToAddress for CRM intake emails.
+    *******************************************************************************/
+   public CrmQBitConfig withReplyToAddress(String replyToAddress)
+   {
+      this.replyToAddress = replyToAddress;
+      return (this);
+   }
+
+
+   /*******************************************************************************
+    ** Optional URL template for double opt-in confirmation links (must include {token}).
+    *******************************************************************************/
+   public String getConfirmUrlTemplate()
+   {
+      return (confirmUrlTemplate);
+   }
+
+
+   /*******************************************************************************
+    ** Configure confirmUrlTemplate, e.g. https://example.com/newsletter/confirm?token={token}.
+    *******************************************************************************/
+   public CrmQBitConfig withConfirmUrlTemplate(String confirmUrlTemplate)
+   {
+      this.confirmUrlTemplate = confirmUrlTemplate;
+      return (this);
+   }
+
+
+   /*******************************************************************************
+    ** Optional URL template for 1-click unsubscribe links (must include {token}).
+    *******************************************************************************/
+   public String getUnsubscribeUrlTemplate()
+   {
+      return (unsubscribeUrlTemplate);
+   }
+
+
+   /*******************************************************************************
+    ** Configure unsubscribeUrlTemplate, e.g. https://example.com/newsletter/unsubscribe?token={token}.
+    *******************************************************************************/
+   public CrmQBitConfig withUnsubscribeUrlTemplate(String unsubscribeUrlTemplate)
+   {
+      this.unsubscribeUrlTemplate = unsubscribeUrlTemplate;
+      return (this);
+   }
+
+
+   /*******************************************************************************
+    ** Whether to send a branded MARKETING welcome email upon Phase-2 opt-in confirmation.
+    *******************************************************************************/
+   public boolean getSendWelcomeEmail()
+   {
+      return (sendWelcomeEmail);
+   }
+
+
+   /*******************************************************************************
+    ** Configure whether to send a welcome email after double opt-in confirmation.
+    *******************************************************************************/
+   public CrmQBitConfig withSendWelcomeEmail(boolean sendWelcomeEmail)
+   {
+      this.sendWelcomeEmail = sendWelcomeEmail;
+      return (this);
+   }
+
+
+   /*******************************************************************************
+    ** Optional custom subject for the Phase-2 welcome email.
+    *******************************************************************************/
+   public String getWelcomeEmailSubject()
+   {
+      return (welcomeEmailSubject);
+   }
+
+
+   /*******************************************************************************
+    ** Configure custom welcome email subject.
+    *******************************************************************************/
+   public CrmQBitConfig withWelcomeEmailSubject(String welcomeEmailSubject)
+   {
+      this.welcomeEmailSubject = welcomeEmailSubject;
+      return (this);
+   }
+
+
+   /*******************************************************************************
+    ** Optional custom Markdown body for the Phase-2 welcome email.
+    *******************************************************************************/
+   public String getWelcomeEmailBodyMarkdown()
+   {
+      return (welcomeEmailBodyMarkdown);
+   }
+
+
+   /*******************************************************************************
+    ** Configure custom Markdown body for the Phase-2 welcome email.
+    *******************************************************************************/
+   public CrmQBitConfig withWelcomeEmailBodyMarkdown(String welcomeEmailBodyMarkdown)
+   {
+      this.welcomeEmailBodyMarkdown = welcomeEmailBodyMarkdown;
+      return (this);
+   }
+
 
 }
