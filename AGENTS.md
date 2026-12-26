@@ -1,15 +1,27 @@
-# QBit CRM
+# qbit-crm
 
-CRM metadata, processes and widgets for QQQ. P1 upgrades the platform; later phases are defined in the 0.2.0 design.
+Level: Installed by others
 
-## Build
+## Before editing
 
-Use Java 21 and the Maven wrapper: `./mvnw -q verify` runs checkstyle, tests and JaCoCo (70% instructions, 90% classes). Parent: `qbit-build-parent:2.1.2`; default-active `qqq-snapshot` BOM: `4.1.0-RC.6`. Architecture guardrails and strict UI API routes stay enabled.
+Read [README.md](README.md), [CONTRIBUTING.md](CONTRIBUTING.md), [CODE_STYLE.md](CODE_STYLE.md) for setup and conventions on this branch.
+Apply the existing project instructions in [AGENT-NOTES.md](AGENT-NOTES.md) and [CLAUDE-NOTES.md](CLAUDE-NOTES.md).
+Edit the notes when project rules change. Keep `CLAUDE.md` as the single `@AGENTS.md` import.
+For vulnerability reports, follow [SECURITY.md](SECURITY.md).
 
-## Conventions
+## Where to work
 
-- Entry point: `CrmQBitProducer`, with package-discovered metadata producers.
-- Table, join, widget and process names use `crm_` snake_case. Database columns use snake_case; Java fields stay camelCase.
-- Allman braces, 3-space indentation, `return (x);`, fluent setters and Javadoc flower-box banners.
-- New source files carry the Apache 2.0 license header.
-- Keep changes scoped and run verify before committing. Do not push without authorization.
+Start in `src/`. Check dependencies and build plugins in `pom.xml`.
+Use `checkstyle/` for style rules.
+Review `docs/` when changing public behavior or configuration.
+Check downstream compatibility before changing a public interface or a managed dependency.
+
+## Checks
+
+Run `./mvnw verify` from the Maven project root.
+Update `CHANGELOG.md` for user-visible changes.
+Run `git diff --check` and report failed or skipped checks, including any missing prerequisites.
+
+## Differences
+
+Use the Maven wrapper in this branch so local Maven upgrades cannot change the build.
